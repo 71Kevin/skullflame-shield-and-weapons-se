@@ -6,7 +6,7 @@
 Writes <out dir>/<set>/textures/Tinesh/Skullflame/ (vanilla shaders) and <out dir>/<set>-PBR/textures/pbr/Tinesh/
 Skullflame/ (True PBR: albedo, normal, RMAOS, emissive; for PG Patcher). Sets: 8K = full size, 4K = half, 2K = quarter
 (the masks are half the diffuse size in every set). BC7 for colour and normal maps (GPU), BC1 for the environment
-masks, uncompressed palettes."""
+masks, uncompressed palettes (the NIF flames' grad_*, the effect shader records' ench_*, burn_*, burst_*)."""
 import argparse
 import os
 import shutil
@@ -103,10 +103,11 @@ def main():
                         shutil.copyfile(os.path.join(van, stem + "_g.dds"), os.path.join(pbr, stem + "_g.dds"))
                 print(label, item, "done", flush=True)
             fxo = os.path.join(van, "fx")
-            for name in ("flame", "blaze", "embers", "glow"):
+            for name in ("flame", "licks", "blaze", "embers", "glow"):
                 texconv(os.path.join(a.fx, name + ".png"), fxo, name + ".dds", "BC7_UNORM")
             for v in VARIANTS:
-                texconv(os.path.join(a.fx, "grad_%s.png" % v), fxo, "grad_%s.dds" % v, "R8G8B8A8_UNORM")
+                for kind in ("grad", "ench", "burn", "burst"):
+                    texconv(os.path.join(a.fx, "%s_%s.png" % (kind, v)), fxo, "%s_%s.dds" % (kind, v), "R8G8B8A8_UNORM")
             print(label, "fx done", flush=True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

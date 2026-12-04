@@ -51,7 +51,7 @@ SkyrimMod NewMod(ModKey key, string description)
 
 var mod = NewMod(modKey, $"Skullflame Arsenal {version}: the Skullflame Shield, Sword, War Axe and Mace, each in crimson, emerald and azure fire, crafted at any forge without perks.");
 const string meshDir = @"Tinesh\Skullflame\";
-const string fx = @"Textures\Tinesh\Skullflame\fx\";
+const string fx = @"Tinesh\Skullflame\fx\";     // effect shader textures are relative to Textures\, like the base game's
 
 var forge = Kw("CraftingSmithingForge");
 var armorTable = Kw("CraftingSmithingArmorTable");
@@ -63,14 +63,12 @@ var noEnchanting = Kw("MagicDisallowEnchanting");
 var brawl = Find(skyrim.Factions, "DGIntimidateFaction").FormKey;
 var playerRef = new FormKey(ModKey.FromFileName("Skyrim.esm"), 0x000014);
 
+// Edge: the rim glow of burning targets, as bright as the base game's (146, 65, 5) in the variant's hue
 var variants = new[]
 {
-    new { Key = "crimson", Name = "Crimson", Fire = "crimson", Gem = Item("GemRuby"),
-          Edge = Color.FromArgb(0, 255, 120, 40), Glow = Color.FromArgb(0, 255, 96, 24) },
-    new { Key = "emerald", Name = "Emerald", Fire = "emerald", Gem = Item("GemEmerald"),
-          Edge = Color.FromArgb(0, 110, 255, 70), Glow = Color.FromArgb(0, 80, 255, 60) },
-    new { Key = "azure", Name = "Azure", Fire = "azure", Gem = Item("GemSapphire"),
-          Edge = Color.FromArgb(0, 80, 170, 255), Glow = Color.FromArgb(0, 70, 150, 255) },
+    new { Key = "crimson", Name = "Crimson", Gem = Item("GemRuby"), Edge = Color.FromArgb(0, 150, 50, 12) },
+    new { Key = "emerald", Name = "Emerald", Gem = Item("GemEmerald"), Edge = Color.FromArgb(0, 40, 98, 26) },
+    new { Key = "azure", Name = "Azure", Gem = Item("GemSapphire"), Edge = Color.FromArgb(0, 30, 76, 160) },
 };
 
 // ---------------------------------------------------------------- helpers
@@ -147,50 +145,61 @@ for (var vi = 0; vi < variants.Length; vi++)
 {
     var v = variants[vi];
     var b = 0x800u + (uint)vi * 0x40u;
-    var grad = fx + $"grad_{v.Fire}.dds";
+    // the variant's palettes, at the brightness and opacity of the base game's fire effects (tools/make_fx.py)
+    var enchPalette = fx + $"ench_{v.Key}.dds";
+    var burnPalette = fx + $"burn_{v.Key}.dds";
+    var burstPalette = fx + $"burst_{v.Key}.dds";
 
-    // ---- effect shaders: flames on struck targets, the burning glow of the weapons, the burst round the wearer
+    // ---- effect shaders: flames on struck targets, the shimmer of the enchanted weapons, the burst round the wearer
     var hitFx = Shader(b + 0x10, $"Skullflame{v.Name}HitFXS", "FireFXShader", s =>
     {
-        s.MembranePaletteTexture = grad;
-        s.ParticlePaletteTexture = grad;
+        s.MembranePaletteTexture = burnPalette;
+        s.ParticlePaletteTexture = burstPalette;
         s.EdgeEffectColor = v.Edge;
     });
     var enchFx = Shader(b + 0x11, $"Skullflame{v.Name}EnchFXS", "EnchFireFXShader", s =>
     {
-        s.MembranePaletteTexture = grad;
-        s.ParticlePaletteTexture = grad;
-        s.EdgeEffectColor = v.Edge;
+        // a faint shimmer like the base game's fire enchantment, no rim light: the weapons' own flames carry the fire
+        s.MembranePaletteTexture = enchPalette;
+        s.ParticlePaletteTexture = enchPalette;
+        s.EdgeEffectColor = Color.FromArgb(0, 0, 0, 0);
         s.FillAlphaPulseFrequency = 0.12f;
     });
     var burstFx = Shader(b + 0x12, $"Skullflame{v.Name}NovaFXS", "FireFXShader", s =>
     {
-        s.MembranePaletteTexture = grad;
-        s.ParticlePaletteTexture = grad;
+        s.MembranePaletteTexture = burnPalette;
+        s.ParticlePaletteTexture = burstPalette;
         s.EdgeEffectColor = v.Edge;
         s.ParticleFullBirthRatio = 140;
         s.ParticlePeristentCount = 90;
         s.AmbientSound.Clear();
     });
 
-    // ---- weapon enchantments (no charge: the weapons carry no enchantment amount, like the Ebony Blade)
+    // ---- weapon enchantments (no charge: the weapons carry no enchantment amount, like the Ebony Blade). Every visual
+    //      is the variant's own: the base game's orange impact sets, the red absorb beam and the red absorb streams
+    //      (its magicAbsorbFXScript: target and caster visual effects, a red screen flash) are left out.
     var brand = Effect("EnchFireDamageFFContact", b + 0x13, $"Skullflame{v.Name}BrandFFContact", "Skullflame",
         "Burns the target for <mag> points of fire damage.", m =>
         {
             m.EnchantShader.SetTo(enchFx);
             m.HitShader.SetTo(hitFx);
+            m.ImpactData.Clear();
         });
     var leechWeapon = Effect("EnchAbsorbHealthFFContact", b + 0x14, $"Skullflame{v.Name}DrainFFContact", "Soul Drain",
         "Absorbs <mag> points of health.", m =>
         {
             m.EnchantShader.Clear();
             m.HitShader.SetTo(hitFx);
+            m.Projectile.Clear();
+            m.ImpactData.Clear();
+            m.VirtualMachineAdapter = null;
         });
     var sear = Effect("EnchFireDamageFFContact", b + 0x15, $"Skullflame{v.Name}SearFFContact", "Searing",
         "The target burns for <mag> points per second for <dur> seconds.", m =>
         {
             m.EnchantShader.Clear();
             m.HitShader.SetTo(hitFx);
+            m.ImpactData.Clear();
             m.Flags &= ~MagicEffect.Flag.NoDuration;
         });
     var stagger = new MagicEffect(Mine(b + 0x16), release)
@@ -248,6 +257,9 @@ for (var vi = 0; vi < variants.Length; vi++)
         {
             m.EnchantShader.Clear();
             m.HitShader.SetTo(hitFx);
+            m.Projectile.Clear();
+            m.ImpactData.Clear();
+            m.VirtualMachineAdapter = null;
             m.TargetType = TargetType.TargetActor;
             m.CastType = CastType.FireAndForget;
             m.MagicSkill = ActorValue.None;
@@ -275,6 +287,9 @@ for (var vi = 0; vi < variants.Length; vi++)
             m.HitShader.SetTo(hitFx);
             m.EnchantShader.Clear();
             m.Explosion.Clear();     // the base game's Fire Storm explosion is orange and 100 feet wide
+            m.CastingArt.Clear();    // ... and so are its hand flames, casting light and impacts: the burst round the
+            m.CastingLight.Clear();  //     wearer is the variant's own effect shader (NovaBurstFX, played by the script)
+            m.ImpactData.Clear();
             m.MagicSkill = ActorValue.None;
             m.MinimumSkillLevel = 0;
             m.Keywords?.RemoveWhere(k => skyrim.Keywords.FirstOrDefault(x => x.FormKey == k.FormKey)?.EditorID is "RitualSpellEffect");
@@ -429,6 +444,18 @@ var outPath = Path.Combine(outDir, modKey.FileName);
 mod.BeginWrite.ToPath(outPath).WithNoLoadOrder().Write();
 Console.WriteLine($"WROTE {outPath} ({new FileInfo(outPath).Length} bytes)");
 var written = new List<string> { outPath };
+
+// ---------------------------------------------------------------- Keyword Item Distributor: Vibrant Weapons opt-out
+// Vibrant Weapons (an Enchantment Art Extender configuration) gives every weapon whose enchantment carries the fire
+// keyword its own orange flames; these weapons bring their own fire in their variant's colour. VWDisableFX is Vibrant
+// Weapons' opt-out keyword, found by its editor ID at runtime: no master, and without those mods the line does nothing.
+var kidPath = Path.Combine(outDir, Path.GetFileNameWithoutExtension(modKey.FileName) + "_KID.ini");
+var kidWeapons = string.Join(",", mod.Weapons.Select(w => $"0x{w.FormKey.ID:X3}~{modKey.FileName}"));
+File.WriteAllText(kidPath,
+    "; Skullflame Arsenal: the weapons carry their own fire, in the colour of their variant. This keeps Vibrant Weapons\r\n" +
+    "; (Enchantment Art Extender) from adding its orange flames to them. Needs Keyword Item Distributor; harmless without.\r\n" +
+    $"Keyword = VWDisableFX|Weapon|{kidWeapons}\r\n", new System.Text.UTF8Encoding(false));
+Console.WriteLine($"WROTE {kidPath} ({mod.Weapons.Count} weapons)");
 
 // ---------------------------------------------------------------- UBE patch (optional)
 if (ubePath != "-" && File.Exists(ubePath))

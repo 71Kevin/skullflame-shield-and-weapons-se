@@ -1,11 +1,19 @@
 """Effect textures, painted by code: a seamless greyscale flame tile (scrolls along V), an ember/spark tile, a soft glow
-disc and one colour palette per variant (greyscale-to-palette lookups of the effect shaders and of the effect shader
+disc and the colour palettes of each variant (greyscale-to-palette lookups of the NIF flames and of the effect shader
 records).
 
   python tools/make_fx.py <out dir> [--size 1024]
 
-Writes PNG sources: flame.png (RGBA, grey intensity in RGB and A: thin tongues), blaze.png (fuller flames), embers.png,
-glow.png, grad_<variant>.png (256 x 16, left = cold/transparent, right = white-hot)."""
+Writes PNG sources: flame.png (RGBA, grey intensity in RGB and A: thin tongues), licks.png (the same tongues with the
+faint glow between them made transparent: flames over a blade, which would otherwise tint the steel like coloured
+glass in daylight), blaze.png (fuller flames), embers.png, glow.png and, per variant (256 x 16, left = the darkest grey of the source texture, right = the brightest):
+  grad_<variant>.png    the NIF flames (colour only: their alpha comes from the flame tile and the vertex alpha)
+  ench_<variant>.png    the shimmer of the enchanted weapons (effect shader membrane, colour and alpha)
+  burn_<variant>.png    the glow on burning targets and round the shield's wearer (membrane, colour and alpha)
+  burst_<variant>.png   the flames rising from them (effect shader particles, colour and alpha)
+The three record palettes follow the brightness and opacity curves of the base game's own fire enchantment and burning
+effects (measured from its palettes, nothing of them copied): only the hue is the variant's. An effect shader record
+multiplies its palette up to eight times, so a bright, opaque palette washes the whole weapon in neon."""
 import argparse
 import os
 import sys
@@ -110,6 +118,39 @@ def palette(stops, width=256, height=16):
     return np.repeat(row[None], height, 0)
 
 
+# Brightness (luminance) and opacity along the palette for the effect shader records, following the base game's fire
+# enchantment (dark and mostly clear, densest in the middle greys: a faint shimmer), its burning targets (a dim glow
+# that only shows where the vapour tile is brightest) and its fire particles (bright, white-hot tops).
+RECORD_CURVES = {
+    "ench": dict(lum=[(0.0, 0.0), (0.25, 0.04), (0.5, 0.13), (0.75, 0.27), (1.0, 0.5)],
+                 alpha=[(0.0, 0.0), (0.19, 0.04), (0.25, 0.09), (0.31, 0.24), (0.375, 0.45), (0.44, 0.7), (0.5, 0.88),
+                        (0.56, 0.75), (0.625, 0.5), (0.69, 0.28), (0.75, 0.15), (0.81, 0.1), (1.0, 0.08)]),
+    "burn": dict(lum=[(0.0, 0.05), (0.25, 0.1), (0.5, 0.21), (0.75, 0.34), (1.0, 0.44)],
+                 alpha=[(0.0, 0.0), (0.5, 0.035), (0.625, 0.055), (0.75, 0.11), (0.875, 0.24), (1.0, 0.45)]),
+    "burst": dict(lum=[(0.0, 0.18), (0.25, 0.36), (0.5, 0.66), (0.625, 0.8), (0.75, 0.88), (1.0, 0.9)],
+                  alpha=[(0.0, 0.0), (0.25, 0.075), (0.375, 0.16), (0.5, 0.32), (0.625, 0.54), (0.75, 0.76),
+                         (0.875, 0.91), (0.94, 0.95), (1.0, 0.73)]),
+}
+# the variant's fire from its darkest to its hottest tone (scaled to the curves above: only the hue counts)
+RECORD_HUES = {
+    "crimson": [(0.0, (0.6, 0.06, 0.04)), (0.45, (0.8, 0.24, 0.08)), (0.8, (1.0, 0.62, 0.34)), (1.0, (1.0, 0.94, 0.84))],
+    "emerald": [(0.0, (0.05, 0.5, 0.12)), (0.45, (0.16, 0.66, 0.26)), (0.8, (0.56, 0.92, 0.56)), (1.0, (0.9, 1.0, 0.9))],
+    "azure": [(0.0, (0.06, 0.18, 0.75)), (0.45, (0.16, 0.42, 0.95)), (0.8, (0.56, 0.78, 1.0)), (1.0, (0.88, 0.95, 1.0))],
+}
+
+
+def record_palette(kind, variant, width=256, height=16):
+    """RGBA palette of an effect shader record: the variant's hue at the base game's brightness and opacity."""
+    t = np.linspace(0, 1, width, dtype=F)
+    hue = np.asarray(nz.ramp(t, RECORD_HUES[variant]), F)
+    lum_now = hue @ np.array([0.2126, 0.7152, 0.0722], F)
+    lum = np.interp(t, *zip(*RECORD_CURVES[kind]["lum"])).astype(F)
+    rgb = np.clip(hue * (lum / np.maximum(lum_now, 1e-4))[:, None], 0, 1)
+    alpha = np.interp(t, *zip(*RECORD_CURVES[kind]["alpha"])).astype(F)
+    row = np.concatenate([rgb, alpha[:, None]], 1)
+    return np.repeat(row[None], height, 0)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -120,12 +161,19 @@ def main():
     def grey_rgba(x):
         g = np.clip(np.round(x * 255), 0, 255).astype(np.uint8)
         return np.dstack([g, g, g, g])
-    save_png(os.path.join(a.out, "flame.png"), grey_rgba(flame_tile(a.size)))
+    flame = flame_tile(a.size)
+    save_png(os.path.join(a.out, "flame.png"), grey_rgba(flame))
+    licks = grey_rgba(flame)
+    licks[..., 3] = np.clip(np.round(np.clip((flame - 0.28) / 0.45, 0, 1) ** 1.2 * 255), 0, 255).astype(np.uint8)
+    save_png(os.path.join(a.out, "licks.png"), licks)
     save_png(os.path.join(a.out, "blaze.png"), grey_rgba(blaze_tile(a.size)))
     save_png(os.path.join(a.out, "embers.png"), grey_rgba(ember_tile(a.size // 2)))
     save_png(os.path.join(a.out, "glow.png"), grey_rgba(glow_disc(256)))
     for v in VARIANTS:
         save_png(os.path.join(a.out, "grad_%s.png" % v), np.clip(np.round(palette(FIRE[v]) * 255), 0, 255).astype(np.uint8))
+        for kind in RECORD_CURVES:
+            save_png(os.path.join(a.out, "%s_%s.png" % (kind, v)),
+                     np.clip(np.round(record_palette(kind, v) * 255), 0, 255).astype(np.uint8))
     print("FX written to", a.out)
 
 

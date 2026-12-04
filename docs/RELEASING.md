@@ -15,7 +15,10 @@
    `python tools\dev\contact_sheet.py docs\images\variants.jpg` (Cycles renders of the twelve NIFs).
 4. Test in game (new save and an existing one): crafting at a forge and tempering, the three variants of each item
    in first and third person, the inventory preview, the enchantments (shield procs, weapon effects), the fire
-   effects, and the shield on a UBE character with the UBE patch.
+   effects in each variant's colour (on the weapons, on struck targets, the shield's burst; with Vibrant Weapons
+   installed: none of its orange flames on these weapons), the look in daylight and in a dark interior, and the shield
+   on a UBE character with the UBE patch.
+   For a lighting check without the game: `tools\dev\render_nif.py ... --light outdoor` (midday sun and sky).
 5. Upload to Nexus Mods:
    - Main files: the 8K, 4K and 2K packages (the same plugin, meshes and script; only the textures differ).
    - Optional file: the UBE patch.

@@ -4,8 +4,10 @@
 
 Checks every NIF (root, BSXFlags animated, BSInvMarker, the Prn attach string per item type, collision, shapes with
 under 65535 vertices, finite geometry, unit normals, UVs, the effect shapes' controllers), that every texture a NIF
-uses is in the package or is a base-game cubemap, that every model path in the plugins exists, and the DDS headers
-(format, size, full mip chain). Prints PROBLEMS <n>; exit code 1 when there are problems."""
+uses is in the package or is a base-game cubemap, that every model and effect texture path in the plugins exists (the
+effect shader records' paths relative to Textures\\, as the base game writes them), the DDS headers (format, size, full
+mip chain) and that the Keyword Item Distributor file lists exactly the plugin's weapons. Prints PROBLEMS <n>; exit
+code 1 when there are problems."""
 import os
 import re
 import struct
@@ -93,6 +95,10 @@ for path in sorted(nifs):
             bad("%s/%s: glow shape without controller" % (rel, s.name))
 
 print()
+for f in os.listdir(root):                 # the effect shader records' palettes count as used
+    if f.lower().endswith(".esp"):
+        for m in re.findall(rb"Tinesh\\Skullflame\\fx\\[A-Za-z0-9_]+\.dds", open(os.path.join(root, f), "rb").read()):
+            used_textures.add("textures\\" + m.decode("ascii").lower())
 for dp, _, fs in os.walk(os.path.join(root, "textures")):
     for f in sorted(fs):
         p = os.path.join(dp, f)
@@ -106,7 +112,25 @@ for dp, _, fs in os.walk(os.path.join(root, "textures")):
         if rel not in used_textures and "\\fx\\" not in rel:
             bad("%s: not used by any mesh" % rel)
 
+def weapon_ids(data):
+    """Local form IDs of the WEAP records of a plugin (top-level group walk)."""
+    pos = 24 + struct.unpack_from("<I", data, 4)[0]          # past the TES4 header record
+    ids = []
+    while pos < len(data):
+        size, label = struct.unpack_from("<I4s", data, pos + 4)
+        if label == b"WEAP":
+            p = pos + 24
+            while p < pos + size:
+                rtype, rsize, _, fid = struct.unpack_from("<4sIII", data, p)
+                if rtype == b"WEAP":
+                    ids.append(fid & 0xFFF)
+                p += 24 + rsize
+        pos += size
+    return ids
+
+
 print()
+plugin_weapons = None
 for f in os.listdir(root):
     if f.lower().endswith(".esp"):
         data = open(os.path.join(root, f), "rb").read()
@@ -119,5 +143,30 @@ for f in os.listdir(root):
         for t in texs:
             if not exists("textures\\" + t):
                 bad("%s: texture %s missing" % (f, t))
+        if re.search(rb"(?i)textures\\tinesh\\", data):
+            bad("%s: an effect shader path starts with Textures\\ (the game reads them relative to Textures\\)" % f)
+        if f.lower() == "[tinesh] skullflame arsenal.esp":
+            plugin_weapons = sorted(weapon_ids(data))
+kid = os.path.join(root, "[Tinesh] Skullflame Arsenal_KID.ini")
+if not os.path.isfile(kid):
+    bad("Keyword Item Distributor file missing")
+else:
+    lines = [ln.strip() for ln in open(kid, encoding="utf-8") if ln.strip() and not ln.lstrip().startswith(";")]
+    listed = []
+    for ln in lines:
+        key, _, value = ln.partition("=")
+        parts = value.strip().split("|")
+        if key.strip() != "Keyword" or len(parts) < 3 or parts[0] != "VWDisableFX" or parts[1] != "Weapon":
+            bad("KID: unexpected line %r" % ln)
+            continue
+        for entry in parts[2].split(","):
+            fid, _, plugin = entry.partition("~")
+            if plugin != "[Tinesh] Skullflame Arsenal.esp":
+                bad("KID: %r is not one of this mod's forms" % entry)
+            listed.append(int(fid, 16))
+    print("KID: VWDisableFX on %d weapons %s; plugin weapons %s" % (len(listed), [hex(x) for x in sorted(listed)],
+                                                                    [hex(x) for x in plugin_weapons or []]))
+    if plugin_weapons is not None and sorted(listed) != plugin_weapons:
+        bad("KID: the listed weapons differ from the plugin's")
 print("PROBLEMS", len(problems))
 sys.exit(1 if problems else 0)

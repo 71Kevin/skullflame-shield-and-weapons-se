@@ -26,11 +26,14 @@ All the meshes, textures and effects are new: the models are built and textured 
   | Emerald | dark bronze with verdigris | emerald | fel green |
   | Azure | old silver | sapphire | blue |
 
-  Aged metals, worn bone and charred fire beds, toned to sit with Skyrim's own gear rather than stand out from it.
+  Hammered, tarnished and scratched metals, weathered bone and charred fire beds, calibrated on Skyrim's own gear
+  (its brightness, reflections and highlights) so the items sit with it instead of standing out.
 - **Living fire**: animated flames rising from the skulls' eyes, a crown of fire behind the shield's skull and a fire
-  panel flowing under it, fire running along the blades and over the mace's crown, glowing eyes, gems and runes. The
+  panel flowing under it, fire running along the blades and over the mace's crown, ember eyes, gems and runes. The
   flames are part of the meshes (no scripts, no performance cost beyond the meshes).
-- **Enchantments that never run out** (no charge, no soul gems), with effects in the item's fire colour.
+- **Enchantments that never run out** (no charge, no soul gems). Every effect is in the variant's own colour: the
+  weapons' flames, their enchantment shimmer (as faint as the base game's), burning targets and the shield's burst of
+  fire.
 - **First-person models** for the shield, inventory markers, collision for dropped items.
 - **8K, 4K and 2K** texture packages.
 - ESL-flagged plugin, new records only, the only master is `Skyrim.esm`. Optional UBE 2.0 patch.
@@ -86,15 +89,19 @@ UBE 2.0, also install the UBE patch and enable `[Tinesh] Skullflame Arsenal UBE 
 | `Skullflame Arsenal SE - UBE patch - <version>.7z` | Optional: `[Tinesh] Skullflame Arsenal UBE patch.esp` (masters: `Skyrim.esm`, `UBE_AllRace.esp`, the main plugin) |
 
 Every archive holds the `Data` folder's contents (`meshes\Tinesh\Skullflame`, `textures\Tinesh\Skullflame`,
-`Scripts\SkullflameWardScript.pex`, `Source\Scripts\SkullflameWardScript.psc`, the plugin). The plugin is ESL-flagged
-and only adds records, so its place in the load order does not matter; loading it last keeps the console codes of
-other light plugins unchanged.
+`Scripts\SkullflameWardScript.pex`, `Source\Scripts\SkullflameWardScript.psc`, the plugin and
+`[Tinesh] Skullflame Arsenal_KID.ini`). The plugin is ESL-flagged and only adds records, so its place in the load order
+does not matter; loading it last keeps the console codes of other light plugins unchanged.
 
 ## Compatibility
 
 - New records only; no base game record is changed.
-- The effect shaders, magic effects and recipes are copies of base game records with their own form IDs; the
-  shields' reflections use the base game's cubemaps (`ore_gold_e`, `bronze_e`, `ore_silver_e`, `ore_steel_e`).
+- The effect shaders, magic effects and recipes are copies of base game records with their own form IDs and their own
+  palettes; the items' reflections use the base game's cubemaps (`ore_gold_e`, `bronze_e`, `ore_silver_e`,
+  `ore_steel_e`).
+- **Vibrant Weapons (Enchantment Art Extender)** adds orange flames to every weapon with a fire enchantment. These
+  weapons carry their own fire, so `[Tinesh] Skullflame Arsenal_KID.ini` gives them Vibrant Weapons' opt-out keyword
+  (`VWDisableFX`) through Keyword Item Distributor. Neither mod is required: without them the file does nothing.
 - No True PBR textures: PG Patcher leaves these meshes on the base game's shaders.
 
 ## Building from source
@@ -115,9 +122,9 @@ SDK (Mutagen), DirectXTex texconv, 7-Zip and the Papyrus Compiler from the Creat
 | `tools/make_textures.py`, `make_fx.py` | Texture painting from the bakes (procedural, per variant) and the effect textures |
 | `tools/build_nifs.py` | NIF meshes: shaders, glow, animated flames, collision, inventory markers (PyNifly) |
 | `tools/compress.py` | DDS sets (BC7/BC1) in 8K, 4K and 2K |
-| `tools/check_package.py` | Offline validation of a package (meshes, textures, plugin paths, DDS headers) |
+| `tools/check_package.py` | Offline validation of a package (meshes, textures, plugin paths, DDS headers, KID file) |
 | `tools/dev/` | Look-development renders of the meshes and the built NIFs, skeleton and reference probes |
-| `plugin/` | Plugin generator (C#, Mutagen) |
+| `plugin/` | Plugin generator (C#, Mutagen) and the Keyword Item Distributor file |
 | `scripts/` | Papyrus source of the shield's enchantment |
 | `config/` | Bake settings per item |
 

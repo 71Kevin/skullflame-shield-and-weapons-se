@@ -12,7 +12,8 @@
       fx        effect textures: flame tile, embers, glow, palettes (cache\fx\)
       nifs      Blender + PyNifly: the item NIFs (out\data\meshes\Tinesh\Skullflame\)
       script    Papyrus: SkullflameWardScript.pex (header without user/computer names)
-      plugin    Mutagen: "[Tinesh] Skullflame Arsenal.esp" + the UBE patch
+      plugin    Mutagen: "[Tinesh] Skullflame Arsenal.esp" + the UBE patch, and the Keyword Item Distributor file
+                that keeps Vibrant Weapons' flames off the weapons ("[Tinesh] Skullflame Arsenal_KID.ini")
       compress  BC7/BC1 DDS sets 8K, 4K and 2K (out\textures\<set>\)
       package   dist\Skullflame Arsenal SE (<set>) - <version>.7z per set, and the UBE patch archive
     -Install copies the -InstallSet build into the Mod Organizer 2 mod folder (MO2 must be closed).
@@ -134,8 +135,10 @@ if ($Stages -contains "package") {
         New-Item -ItemType Directory -Force $stage | Out-Null
         Copy-Item -Recurse "$data\*" $stage
         Copy-Item -Recurse "$out\textures\$set\textures" $stage
-        Copy-Item -LiteralPath "$out\plugins\[Tinesh] Skullflame Arsenal.esp" -Destination $stage
-        if (-not (Test-Path -LiteralPath "$stage\[Tinesh] Skullflame Arsenal.esp")) { throw "plugin missing from the $set package" }
+        foreach ($f in "[Tinesh] Skullflame Arsenal.esp", "[Tinesh] Skullflame Arsenal_KID.ini") {
+            Copy-Item -LiteralPath "$out\plugins\$f" -Destination $stage
+            if (-not (Test-Path -LiteralPath "$stage\$f")) { throw "$f missing from the $set package" }
+        }
         $pkg = Join-Path $dist "Skullflame Arsenal SE ($set) - $Version.7z"
         if (Test-Path -LiteralPath $pkg) { Remove-Item -LiteralPath $pkg }
         & $SevenZip a -t7z -mx=9 $pkg "$stage\*" | Out-Null; Check "7z $set"

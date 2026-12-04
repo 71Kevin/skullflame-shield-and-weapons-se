@@ -144,19 +144,20 @@ def lighting_shader(kind, variant):
         sh.Shader_Flags_1 &= ~ENV_FLAG
         sh.Shader_Flags_2 |= GLOW_MAP_FLAG
         sh.Emissive_Color[:] = (1.0, 1.0, 1.0, 1.0)
-        sh.Emissive_Mult = 1.6
+        sh.Emissive_Mult = 1.3
         sh.Glossiness = 40.0
-        sh.Spec_Str = 1.0
+        sh.Spec_Str = 0.9
     elif kind == "":
-        # aged metal: reflections and highlights held back (a strong gold cubemap reads as yellow paint)
-        sh.Env_Map_Scale = 0.9
-        sh.Glossiness = 70.0
-        sh.Spec_Str = 1.15
+        # aged metal, near the base game's metal weapons (environment 0.3-0.5, specular 1.0): reflections and highlights
+        # held back and broken up by the wear in the masks, so no face reads as smooth plastic or chrome
+        sh.Env_Map_Scale = 0.75
+        sh.Glossiness = 60.0
+        sh.Spec_Str = 0.95
         sh.Spec_Color[:] = SPEC[variant]
     else:
-        sh.Env_Map_Scale = 0.85
-        sh.Glossiness = 48.0
-        sh.Spec_Str = 1.1
+        sh.Env_Map_Scale = 0.7
+        sh.Glossiness = 45.0
+        sh.Spec_Str = 0.9
         sh.Spec_Color[:] = (1.0, 1.0, 1.0)
     return sh
 
@@ -248,9 +249,9 @@ def effects(variant, first_person=False):
         # eyes: a short flame licking up out of each pupil and a soft glow round it (the ember carries the look)
         outer, core, halos = eye_flames(1.7 * k, 0.95, up=UP)
         parts.append(("FireEyes", fx.merge(outer), flame_settings(2.0), fx_tex(variant), scroll(1.6, 2.0)))
-        parts.append(("FireEyesCore", fx.merge(core), flame_settings(2.2), fx_tex(variant), scroll(1.1, 2.2)))
-        parts.append(("FireEyesHalo", fx.merge(halos), flame_settings(1.1, 2.0) | dict(textureClampMode=0),
-                      fx_tex(variant, "glow"), [(EMISSIVE_MULTIPLE, [(t, 1.1 * f) for t, f in FLICKER])]))
+        parts.append(("FireEyesCore", fx.merge(core), flame_settings(2.0), fx_tex(variant), scroll(1.1, 2.0)))
+        parts.append(("FireEyesHalo", fx.merge(halos), flame_settings(0.85, 2.0) | dict(textureClampMode=0),
+                      fx_tex(variant, "glow"), [(EMISSIVE_MULTIPLE, [(t, 0.85 * f) for t, f in FLICKER])]))
         # fire sheet over the panel, flowing upwards
         cav = (TL == LABEL["cavity"]) & TG & (N[T].mean(1)[:, 2] < -0.3)
         if cav.any():
@@ -277,9 +278,9 @@ def effects(variant, first_person=False):
                                         u0=0.13 * i, roll=0.4 * i, v_repeat=0.8, u_span=0.26))
         parts.append(("FireWisps", fx.merge(wisps), flame_settings(2.3), fx_tex(variant, "blaze"), scroll(1.8, 2.3)))
         gem = np.array(A["gem"])
-        parts.append(("FireGemHalo", fx.halo(gem + [0, 0, -0.6], [0, 0, -1], 3.2, alpha=0.6),
-                      flame_settings(1.1, 1.0) | dict(textureClampMode=0), fx_tex(variant, "glow"),
-                      [(EMISSIVE_MULTIPLE, [(t, 1.1 * f) for t, f in FLICKER])]))
+        parts.append(("FireGemHalo", fx.halo(gem + [0, 0, -0.6], [0, 0, -1], 3.0, alpha=0.45),
+                      flame_settings(0.85, 1.0) | dict(textureClampMode=0), fx_tex(variant, "glow"),
+                      [(EMISSIVE_MULTIPLE, [(t, 0.85 * f) for t, f in FLICKER])]))
         if not first_person:
             emb = [fx.flame_cards([x, y, -14.0], [0, 1, -0.1], UP, 24.0, 9.0, cards=2, alpha=0.6, u0=0.2 * j,
                                   bend=0.2) for j, (x, y) in enumerate(((-6.0, 12.0), (6.0, 12.0), (-11.0, 2.0),
@@ -295,24 +296,26 @@ def effects(variant, first_person=False):
                 y0, y1 = 14.0, 77.0
                 uvf = lambda p, zs=zs: np.column_stack([p[:, 0] * 0.07 + (0.5 if zs > 0 else 0.2), -p[:, 1] * 0.022])
                 alf = lambda p: (np.clip((p[:, 1] - 13.0) / 6.0, 0, 1) * np.clip((81.0 - p[:, 1]) / 14.0, 0, 1) *
-                                 np.clip(-outline(p[:, :2]) / 2.2, 0, 1) ** 0.7 * 0.85)
+                                 np.clip(-outline(p[:, :2]) / 2.2, 0, 1) ** 0.7 * 0.65)
                 sh = fx.sheet(outline, (lo[0], hi[0]), (y0, y1), zs * 0.95, [0, 0, zs], 0.45, uvf, alf, margin=0.25)
             else:
                 uvf = lambda p, zs=zs: np.column_stack([p[:, 1] * 0.05 + (0.5 if zs > 0 else 0.2), p[:, 0] * 0.035])
                 alf = lambda p: (np.clip((-p[:, 0] - 3.0) / 4.0, 0, 1) *
-                                 np.clip(-outline(p[:, :2]) / 1.8, 0, 1) ** 0.6 * 0.8)
+                                 np.clip(-outline(p[:, :2]) / 1.8, 0, 1) ** 0.6 * 0.6)
                 sh = fx.sheet(outline, (lo[0], -2.5), (lo[1], hi[1]), zs * 1.25, [0, 0, zs], 0.4, uvf, alf, margin=0.2)
             sheets.append(sh)
         if first_person:
             sheets = [(v, t, uv, n, c * np.array([1, 1, 1, 0.6])) for v, t, uv, n, c in sheets if True]
-        parts.append(("FireBlade", fx.merge(sheets), flame_settings(2.4, 1.2), fx_tex(variant), scroll(1.5, 2.4)))
+        # flames licking along the blade: the tongues only (licks tile), so in daylight the steel shows between them
+        # instead of a coloured haze
+        parts.append(("FireBlade", fx.merge(sheets), flame_settings(2.0, 1.2), fx_tex(variant, "licks"), scroll(1.5, 2.0)))
         outer, core, halos = eye_flames(2.2 * k, 1.0, up=UP, start=1.3)
-        parts.append(("FireEyes", fx.merge(outer + core), flame_settings(2.8), fx_tex(variant), scroll(1.3, 2.8)))
+        parts.append(("FireEyes", fx.merge(outer + core), flame_settings(2.4), fx_tex(variant), scroll(1.3, 2.4)))
         gem = np.array(A["gem"])
-        halos.append(fx.halo(gem, [0, 0, 1], 2.4, alpha=0.6))
-        halos.append(fx.halo(gem, [0, 0, -1], 2.4, alpha=0.6))
-        parts.append(("FireHalo", fx.merge(halos), flame_settings(1.3, 1.0) | dict(textureClampMode=0),
-                      fx_tex(variant, "glow"), [(EMISSIVE_MULTIPLE, [(t, 1.3 * f) for t, f in FLICKER])]))
+        halos.append(fx.halo(gem, [0, 0, 1], 2.2, alpha=0.45))
+        halos.append(fx.halo(gem, [0, 0, -1], 2.2, alpha=0.45))
+        parts.append(("FireHalo", fx.merge(halos), flame_settings(0.95, 1.0) | dict(textureClampMode=0),
+                      fx_tex(variant, "glow"), [(EMISSIVE_MULTIPLE, [(t, 0.95 * f) for t, f in FLICKER])]))
     elif ITEM == "mace":
         crown = []
         y = A["crown_y"]
@@ -323,14 +326,14 @@ def effects(variant, first_person=False):
             crown.append(fx.flame_cards(base, d * 0.35 + UP, UP, 10.5 * k, 4.6, alpha=1.0, u0=0.17 * j, roll=0.5 * j))
         tip = np.array(A["spike_tip"])
         crown.append(fx.flame_cards(tip - [0, 3.5, 0], UP, UP, 8.5 * k, 3.8, alpha=1.0, u0=0.6))
-        parts.append(("FireCrown", fx.merge(crown), flame_settings(2.8), fx_tex(variant), scroll(1.6, 2.8)))
+        parts.append(("FireCrown", fx.merge(crown), flame_settings(2.5), fx_tex(variant), scroll(1.6, 2.5)))
         outer, core, halos = eye_flames(2.8 * k, 1.25, up=UP, start=2.0)
-        parts.append(("FireEyes", fx.merge(outer + core), flame_settings(2.8), fx_tex(variant), scroll(1.3, 2.8)))
+        parts.append(("FireEyes", fx.merge(outer + core), flame_settings(2.4), fx_tex(variant), scroll(1.3, 2.4)))
         gem = np.array(A["gem"])
-        halos.append(fx.halo(gem, [0, 0, 1], 2.4, alpha=0.6))
-        halos.append(fx.halo(gem, [0, 0, -1], 2.4, alpha=0.6))
-        parts.append(("FireHalo", fx.merge(halos), flame_settings(1.3, 1.0) | dict(textureClampMode=0),
-                      fx_tex(variant, "glow"), [(EMISSIVE_MULTIPLE, [(t, 1.3 * f) for t, f in FLICKER])]))
+        halos.append(fx.halo(gem, [0, 0, 1], 2.2, alpha=0.45))
+        halos.append(fx.halo(gem, [0, 0, -1], 2.2, alpha=0.45))
+        parts.append(("FireHalo", fx.merge(halos), flame_settings(0.95, 1.0) | dict(textureClampMode=0),
+                      fx_tex(variant, "glow"), [(EMISSIVE_MULTIPLE, [(t, 0.95 * f) for t, f in FLICKER])]))
     return parts
 
 

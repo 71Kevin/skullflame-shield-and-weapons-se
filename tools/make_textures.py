@@ -41,36 +41,52 @@ def rgb(*c):
 
 
 # ------------------------------------------------------------------ palettes
+# Fire in the variant's hue the way real coloured flames look: a dark, smoky body, the colour in the middle tones and a
+# pale, almost white core (saturated mid tones read as neon). Used by the NIF flames (make_fx grad_*), the glow maps
+# and the painted scorching.
 FIRE = {
-    "crimson": [(0.0, (0.0, 0.0, 0.0)), (0.22, (0.38, 0.02, 0.0)), (0.48, (0.92, 0.16, 0.02)), (0.72, (1.0, 0.5, 0.08)),
-                (0.9, (1.0, 0.8, 0.35)), (1.0, (1.0, 0.95, 0.72))],
-    "emerald": [(0.0, (0.0, 0.0, 0.0)), (0.22, (0.02, 0.26, 0.03)), (0.48, (0.1, 0.72, 0.08)), (0.72, (0.42, 1.0, 0.2)),
-                (0.9, (0.75, 1.0, 0.5)), (1.0, (0.92, 1.0, 0.8))],
-    "azure": [(0.0, (0.0, 0.0, 0.0)), (0.22, (0.01, 0.06, 0.36)), (0.48, (0.05, 0.3, 0.95)), (0.72, (0.25, 0.68, 1.0)),
-              (0.9, (0.6, 0.88, 1.0)), (1.0, (0.88, 0.96, 1.0))],
+    "crimson": [(0.0, (0.0, 0.0, 0.0)), (0.2, (0.24, 0.03, 0.01)), (0.42, (0.62, 0.13, 0.03)), (0.62, (0.88, 0.36, 0.08)),
+                (0.8, (0.98, 0.62, 0.26)), (0.92, (1.0, 0.84, 0.58)), (1.0, (1.0, 0.95, 0.85))],
+    "emerald": [(0.0, (0.0, 0.0, 0.0)), (0.2, (0.02, 0.13, 0.05)), (0.42, (0.08, 0.36, 0.13)), (0.62, (0.25, 0.6, 0.27)),
+                (0.8, (0.5, 0.8, 0.48)), (0.92, (0.74, 0.93, 0.7)), (1.0, (0.92, 1.0, 0.9))],
+    "azure": [(0.0, (0.0, 0.0, 0.0)), (0.2, (0.02, 0.05, 0.17)), (0.42, (0.07, 0.19, 0.5)), (0.62, (0.2, 0.43, 0.8)),
+              (0.8, (0.46, 0.67, 0.94)), (0.92, (0.72, 0.85, 1.0)), (1.0, (0.9, 0.96, 1.0))],
 }
-# Aged, darkened metals (antique gold / bronze under verdigris / old silver) with tarnish in broad patches and grime
-# in the creases: they sit with the base game's worn steel, leather and bone instead of reading as new paint.
+# Aged metals (antique gold / bronze under verdigris / old silver), less saturated than new metal, tarnished in broad
+# patches, worn bright only on the edges, grimy in the creases. Calibrated on the base game's own textures: its gold,
+# Dwarven and silver weapons sit at 0.15-0.3 luminance with grey-leaning hues; its skulls at 0.29-0.4.
 PAL = {
-    "crimson": dict(metal=rgb(0.53, 0.4, 0.19), metal_hi=rgb(0.82, 0.69, 0.43), crevice=rgb(0.06, 0.045, 0.025),
-                    tarnish=rgb(0.25, 0.19, 0.1), patina=None, env=0.75, gem=rgb(0.42, 0.02, 0.04),
-                    gem_hi=rgb(0.95, 0.3, 0.24), cavity=rgb(0.07, 0.012, 0.006), bone_tint=rgb(1.0, 0.96, 0.9),
-                    steel=rgb(0.2, 0.19, 0.19), steel_edge=rgb(0.66, 0.64, 0.62), scorch=rgb(0.16, 0.05, 0.02),
-                    horn=rgb(0.09, 0.08, 0.08), leather=rgb(0.17, 0.09, 0.05), wood=rgb(0.18, 0.1, 0.06),
-                    iron=rgb(0.17, 0.165, 0.16)),
-    "emerald": dict(metal=rgb(0.37, 0.335, 0.19), metal_hi=rgb(0.66, 0.6, 0.4), crevice=rgb(0.04, 0.07, 0.05),
-                    tarnish=rgb(0.15, 0.15, 0.1), patina=rgb(0.2, 0.34, 0.27), env=0.6, gem=rgb(0.02, 0.32, 0.11),
-                    gem_hi=rgb(0.4, 0.9, 0.45), cavity=rgb(0.012, 0.05, 0.016), bone_tint=rgb(0.95, 0.97, 0.88),
-                    steel=rgb(0.15, 0.17, 0.15), steel_edge=rgb(0.6, 0.64, 0.6), scorch=rgb(0.04, 0.12, 0.04),
-                    horn=rgb(0.07, 0.085, 0.07), leather=rgb(0.12, 0.11, 0.065), wood=rgb(0.13, 0.11, 0.07),
-                    iron=rgb(0.13, 0.15, 0.13)),
-    "azure": dict(metal=rgb(0.48, 0.5, 0.54), metal_hi=rgb(0.8, 0.82, 0.86), crevice=rgb(0.04, 0.05, 0.08),
-                  tarnish=rgb(0.16, 0.17, 0.19), patina=None, env=0.85, gem=rgb(0.03, 0.08, 0.42),
-                  gem_hi=rgb(0.36, 0.58, 0.95), cavity=rgb(0.008, 0.02, 0.07), bone_tint=rgb(0.95, 0.96, 1.0),
-                  steel=rgb(0.14, 0.16, 0.22), steel_edge=rgb(0.7, 0.75, 0.82), scorch=rgb(0.03, 0.06, 0.16),
-                  horn=rgb(0.07, 0.075, 0.09), leather=rgb(0.11, 0.1, 0.11), wood=rgb(0.12, 0.11, 0.13),
-                  iron=rgb(0.15, 0.16, 0.19)),
+    "crimson": dict(metal=rgb(0.5, 0.41, 0.25), metal_hi=rgb(0.8, 0.68, 0.43), crevice=rgb(0.05, 0.04, 0.03),
+                    tarnish=rgb(0.2, 0.17, 0.12), patina=None, env=0.7, gem=rgb(0.24, 0.015, 0.025),
+                    gem_hi=rgb(0.78, 0.3, 0.22), cavity=rgb(0.06, 0.012, 0.006), bone_tint=rgb(1.0, 0.97, 0.93),
+                    steel=rgb(0.2, 0.19, 0.19), steel_edge=rgb(0.6, 0.58, 0.56), scorch=rgb(0.14, 0.05, 0.025),
+                    horn=rgb(0.09, 0.08, 0.08), leather=rgb(0.15, 0.085, 0.05), wood=rgb(0.16, 0.095, 0.06),
+                    iron=rgb(0.16, 0.155, 0.15)),
+    "emerald": dict(metal=rgb(0.42, 0.35, 0.22), metal_hi=rgb(0.7, 0.58, 0.38), crevice=rgb(0.04, 0.05, 0.04),
+                    tarnish=rgb(0.16, 0.16, 0.12), patina=rgb(0.22, 0.31, 0.26), env=0.55, gem=rgb(0.015, 0.2, 0.07),
+                    gem_hi=rgb(0.36, 0.76, 0.42), cavity=rgb(0.012, 0.045, 0.016), bone_tint=rgb(0.96, 0.98, 0.9),
+                    steel=rgb(0.15, 0.165, 0.15), steel_edge=rgb(0.56, 0.6, 0.56), scorch=rgb(0.04, 0.1, 0.045),
+                    horn=rgb(0.07, 0.08, 0.07), leather=rgb(0.11, 0.1, 0.065), wood=rgb(0.12, 0.1, 0.07),
+                    iron=rgb(0.13, 0.145, 0.13)),
+    "azure": dict(metal=rgb(0.44, 0.46, 0.49), metal_hi=rgb(0.72, 0.74, 0.77), crevice=rgb(0.035, 0.04, 0.055),
+                  tarnish=rgb(0.14, 0.145, 0.16), patina=None, env=0.6, gem=rgb(0.02, 0.05, 0.26),
+                  gem_hi=rgb(0.32, 0.5, 0.86), cavity=rgb(0.008, 0.018, 0.06), bone_tint=rgb(0.96, 0.97, 1.0),
+                  steel=rgb(0.14, 0.155, 0.2), steel_edge=rgb(0.62, 0.66, 0.72), scorch=rgb(0.03, 0.055, 0.14),
+                  horn=rgb(0.07, 0.075, 0.09), leather=rgb(0.1, 0.09, 0.1), wood=rgb(0.11, 0.1, 0.12),
+                  iron=rgb(0.14, 0.15, 0.18)),
 }
+# the same rotations for every texel: scratches run in a few fixed directions (object space)
+
+
+def _rotation(ax, ay, az):
+    cx, sx, cy, sy, cz, sz = np.cos(ax), np.sin(ax), np.cos(ay), np.sin(ay), np.cos(az), np.sin(az)
+    rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+    ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+    rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+    return (rz @ ry @ rx).astype(F)
+
+
+SCRATCH_FRAMES = [_rotation(0.0, 0.0, 0.0), _rotation(0.6, 1.1, 0.4), _rotation(-0.8, 0.3, 1.3), _rotation(1.2, -0.7, -0.5)]
 
 
 # ------------------------------------------------------------------ inputs
@@ -140,39 +156,75 @@ def convexity(c):
     return np.clip((c.curv - F(0.5)) * F(9.0), -1, 1)
 
 
+# ------------------------------------------------------------------ surface detail shared by the materials
+# Fine detail is sized in texels, not in object units: the shield spreads its 8192 px over a much larger surface than
+# the weapons (0.023 against 0.008 units a texel), and a scratch or a pore under two texels wide turns into noise.
+DETAIL = [1.0]          # set per item in main(): 1.0 for the weapons' texel density, ~0.35 for the shield's
+
+
+def scratches(p, seed):
+    """Fine scratches (0..1, lines about two texels wide) in four directions, gathered in worn clusters: what use
+    leaves on metal."""
+    d = F(DETAIL[0])
+    out = np.zeros(len(p), F)
+    for k, R in enumerate(SCRATCH_FRAMES):
+        q = (p @ R.T) * d
+        line = nz.ridged(q * F(np.array([8.0, 0.45, 8.0])), 2, seed=seed + 7 * k)
+        out = np.maximum(out, nz.smoothstep(0.8, 0.96, line) * nz.smoothstep(0.35, 0.7, nz.value(q * F(0.7), seed + 3 * k)))
+    return out * nz.smoothstep(0.4, 0.7, nz.fbm(p * F(0.3), 3, seed=seed + 50))
+
+
+def pits(p, freq, seed, size=0.16, density=0.5):
+    """Small round pits (0..1) at scattered points: corrosion on metal, pores on old bone (freq at the weapons' texel
+    density; scaled with DETAIL)."""
+    f = F(freq * DETAIL[0])
+    d1, _ = nz.cellular(p * f, seed=seed)
+    keep = nz.smoothstep(1 - density, 1.2 - density, nz.value(p * (f * F(0.37)), seed + 1))    # not in every cell
+    return nz.smoothstep(size, size * 0.35, d1) * keep
+
+
 # ------------------------------------------------------------------ materials: each returns per-variant
 # colour (N,3), env (N,), glow (N,3) or None, plus shared height (N,), spec (N,), rough (N,), metal (N,)
 def m_metal(c, groove=None):
+    """Aged metal: hammered (shallow dents), tarnished in broad mottled patches, scratched and pitted, polished only on
+    the worn edges, grime in the creases. The highlights vary with the wear, so no face reads as smooth plastic."""
     p = c.pos
     d1, d2 = nz.cellular(p * F(0.85), seed=11)
     dent = nz.smoothstep(0.0, 0.55, d1)                     # hammer dents: shallow round hollows
     big = nz.fbm(p * F(0.06), 3, seed=12)
     mid = nz.fbm(p * F(0.45), 4, seed=13)
     fine = nz.fbm(p * F(3.2), 3, seed=14)
-    tarn = nz.smoothstep(0.42, 0.72, nz.fbm(p * F(0.14), 4, seed=15))      # tarnished patches
+    mottle = nz.fbm(p * F(1.4), 3, seed=16)
+    tarn = nz.smoothstep(0.38, 0.7, nz.fbm(p * F(0.14), 4, seed=15) + 0.12 * (mottle - 0.5))    # tarnished patches
+    scr = scratches(p, 17)
+    pit = pits(p, 3.0, 18, size=0.13, density=0.32)
     cx = convexity(c)
     wear = np.clip(nz.smoothstep(0.15, 0.7, cx) * (0.6 + 0.6 * mid) + 0.15 * nz.smoothstep(0.65, 0.85, fine), 0, 1)
     dirt = np.clip((1 - c.ao) ** 1.2 * 1.45 + nz.smoothstep(-0.15, -0.7, cx) * 0.9, 0, 1) * (0.75 + 0.45 * big)
-    height = F(0.016) * dent + F(0.006) * fine
+    dirt = np.clip(dirt + 0.12 * nz.smoothstep(0.55, 0.8, mottle) * (1 - wear), 0, 1)        # grime films
+    height = F(0.035) * dent + F(0.006) * fine - F(0.012) * pit - F(0.004) * scr
     if groove is not None:
         height = height - F(0.12) * groove
         dirt = np.clip(dirt + 0.85 * groove, 0, 1)
     out = {}
     for v in VARIANTS:
         P = PAL[v]
-        base = P["metal"][None] * (0.84 + 0.26 * big[:, None] + 0.1 * (mid[:, None] - 0.5))
-        base = base + (P["tarnish"][None] - base) * (tarn[:, None] * (1 - wear[:, None]) * 0.38)
-        col = base + (P["metal_hi"][None] - base) * (wear[:, None] * 0.7)
+        # a darker body than painted metal: the reflections and highlights carry the metal (a light, evenly lit
+        # colour reads as stone or paint)
+        base = P["metal"][None] * (0.7 + 0.22 * big[:, None] + 0.12 * (mid[:, None] - 0.5) + 0.06 * (mottle[:, None] - 0.5))
+        base = base + (P["tarnish"][None] - base) * (tarn[:, None] * (1 - wear[:, None]) * 0.4)
+        col = base + (P["metal_hi"][None] - base) * np.clip(wear * 0.62 + scr * 0.42, 0, 1)[:, None]
         crev = P["crevice"]
         if P["patina"] is not None:
-            # verdigris settles in the creases and dents
-            pat = np.clip(dirt * 1.4 + 0.45 * nz.smoothstep(0.5, 0.78, mid) - 0.2, 0, 1)
-            col = col + (P["patina"][None] - col) * (pat[:, None] * 0.7)
-        col = col + (crev[None] - col) * (dirt[:, None] * 0.8)
-        env = np.clip(F(P["env"]) * (0.5 + 0.5 * wear) * (1 - 0.7 * dirt) * (1 - 0.35 * tarn), 0, 1)
+            # verdigris settles in the creases, the dents and the pits
+            pat = np.clip(dirt * 1.4 + 0.45 * nz.smoothstep(0.5, 0.78, mid) + 0.6 * pit - 0.2, 0, 1)
+            col = col + (P["patina"][None] - col) * (pat[:, None] * 0.65)
+        col = col + (crev[None] - col) * (np.clip(dirt * 0.8 + pit * 0.35, 0, 1)[:, None])
+        env = np.clip(F(P["env"]) * (0.6 + 0.4 * wear + 0.3 * scr) * (1 - 0.7 * dirt) * (1 - 0.35 * tarn) *
+                      (1 - 0.6 * pit), 0, 1)
         out[v] = (col, env, None)
-    spec = np.clip(0.45 + 0.4 * wear - 0.4 * dirt - 0.15 * tarn, 0.05, 1)
-    rough = np.clip(0.42 - 0.2 * wear + 0.35 * dirt + 0.12 * tarn + 0.08 * fine, 0.12, 0.9)
+    spec = np.clip(0.4 + 0.35 * wear + 0.25 * scr - 0.4 * dirt - 0.15 * tarn - 0.3 * pit, 0.04, 1)
+    rough = np.clip(0.46 - 0.2 * wear - 0.1 * scr + 0.35 * dirt + 0.15 * tarn + 0.08 * fine, 0.12, 0.92)
     return out, height, spec, rough, c.full(1.0)
 
 
@@ -218,38 +270,50 @@ def soot(c):
 
 
 def m_bone(c, teeth=False):
-    """Old bone: ivory to tea-stained, darker in the creases, smooth (no painted cracks: hairlines read as defects
-    at this scale), scorched around the eyes and sooted where it meets the fire."""
+    """Old, weathered bone like the base game's skulls: grey-ivory going to tea-brown, porous and pitted, mottled,
+    streaked where rain ran down it, dark in the creases, scorched round the eyes and sooted where it meets the fire.
+    No painted cracks (hairlines read as defects at this scale)."""
     p = c.pos
     stain = nz.fbm(p * F(0.22), 4, seed=21)
     blot = nz.fbm(p * F(0.9), 3, seed=22)
-    pores = nz.fbm(p * F(9.0), 2, seed=23)
+    grain = nz.fbm(p * F(9.0), 2, seed=23)
     mott = nz.fbm(p * F(2.2), 3, seed=24)
+    weather = nz.smoothstep(0.5, 0.8, nz.fbm(p * F(0.55), 4, seed=25))         # greyed, weathered patches
+    # broad, soft stains run down the bone (y is up): a few texels would read as scratches or cracks
+    sx = F(1.1 * max(DETAIL[0], 0.5))
+    streak = nz.fbm(p * np.array([sx, 0.1, sx], F), 3, seed=26)
+    pore = pits(p, 5.0, 27, size=0.2, density=0.4)
     cx = convexity(c)
     if teeth:
-        dirt = np.clip((1 - c.ao) ** 1.6 * 0.9 + nz.smoothstep(-0.2, -0.8, cx) * 0.35, 0, 1)
+        dirt = np.clip((1 - c.ao) ** 1.4 * 1.1 + nz.smoothstep(-0.2, -0.8, cx) * 0.45, 0, 1)
     else:
-        dirt = np.clip((1 - c.ao) ** 1.2 * 1.3 + nz.smoothstep(-0.15, -0.7, cx) * 0.65, 0, 1)
-    height = F(0.012) * pores + F(0.02) * blot + F(0.006) * mott
+        dirt = np.clip((1 - c.ao) ** 1.2 * 1.35 + nz.smoothstep(-0.15, -0.7, cx) * 0.7, 0, 1)
+    worn = nz.smoothstep(0.25, 0.8, cx)                    # brows, cheekbones: rubbed smoother and a little paler
+    height = F(0.008) * grain + F(0.02) * blot + F(0.006) * mott - F(0.01) * pore
     glow_near = near_socket(c)
     sooty = soot(c)
     out = {}
     for v in VARIANTS:
         P = PAL[v]
-        base = rgb(0.72, 0.66, 0.54) if not teeth else rgb(0.79, 0.73, 0.59)
-        col = base[None] * P["bone_tint"][None] * (0.86 + 0.16 * blot[:, None] + 0.06 * (mott[:, None] - 0.5))
-        # tea-coloured stains in broad patches
-        col = col + (rgb(0.47, 0.38, 0.25)[None] - col) * (0.5 * nz.smoothstep(0.42, 0.74, stain)[:, None])
-        crease = rgb(0.13, 0.09, 0.06) if not teeth else rgb(0.3, 0.22, 0.14)
-        col = col + (crease[None] - col) * (dirt[:, None] * (0.72 if not teeth else 0.6))
-        col = col + (rgb(0.06, 0.045, 0.035)[None] - col) * (0.6 * sooty[:, None])
+        base = rgb(0.53, 0.49, 0.41) if not teeth else rgb(0.58, 0.53, 0.42)
+        col = base[None] * P["bone_tint"][None] * (0.84 + 0.18 * blot[:, None] + 0.12 * (mott[:, None] - 0.5) +
+                                                   0.06 * (grain[:, None] - 0.5))
+        # tea-coloured stains in broad patches, grey weathering, soft streaks of grime running down
+        col = col + (rgb(0.33, 0.26, 0.17)[None] - col) * (0.45 * nz.smoothstep(0.42, 0.76, stain)[:, None])
+        col = col + (rgb(0.36, 0.35, 0.32)[None] - col) * (0.22 * weather[:, None])
+        col = col * (1 - 0.1 * nz.smoothstep(0.45, 0.8, streak))[:, None]
+        col = col + (rgb(0.75, 0.7, 0.6)[None] * P["bone_tint"][None] - col) * (0.12 * worn[:, None])
+        crease = rgb(0.09, 0.065, 0.045) if not teeth else rgb(0.2, 0.15, 0.1)
+        col = col + (crease[None] - col) * (np.clip(dirt * (0.78 if not teeth else 0.65) + 0.28 * pore, 0, 1)[:, None])
+        col = col + (rgb(0.05, 0.04, 0.03)[None] - col) * (0.65 * sooty[:, None])
         # fire light around the eyes scorches and tints the bone
         fire = np.asarray(nz.ramp(F(0.55) * np.ones(c.n), FIRE[v]))
-        col = col + (P["scorch"][None] - col) * (0.3 * glow_near[:, None] ** 1.5)
-        col = col + fire * (0.1 * glow_near[:, None] ** 2)
-        out[v] = (col, np.clip(0.05 + 0.05 * blot - 0.05 * dirt, 0, 1), None)
-    spec = np.clip(0.15 + 0.1 * blot - 0.13 * dirt - 0.1 * sooty + (0.12 if teeth else 0), 0.02, 1)
-    rough = np.clip(0.66 + 0.15 * stain + 0.15 * dirt - (0.12 if teeth else 0), 0.3, 0.95)
+        col = col + (P["scorch"][None] - col) * (0.35 * glow_near[:, None] ** 1.5)
+        col = col + fire * (0.08 * glow_near[:, None] ** 2)
+        out[v] = (col, np.clip(0.04 + 0.04 * blot - 0.04 * dirt, 0, 1), None)
+    spec = np.clip(0.12 + 0.08 * blot + 0.08 * worn - 0.11 * dirt - 0.1 * sooty - 0.08 * pore + (0.08 if teeth else 0),
+                   0.02, 1)
+    rough = np.clip(0.7 + 0.12 * stain + 0.15 * dirt - 0.1 * worn - (0.1 if teeth else 0), 0.3, 0.95)
     return out, height, spec, rough, c.full(0.0)
 
 
@@ -264,27 +328,31 @@ def m_socket(c):
     out = {}
     for v in VARIANTS:
         if pup:
-            t = np.clip(0.05 + 0.36 * core ** 1.8 * (0.8 + 0.4 * fl), 0, 1)
-            glow = nz.ramp(t, FIRE[v]) * F(0.8)
+            t = np.clip(0.05 + 0.34 * core ** 1.8 * (0.8 + 0.4 * fl), 0, 1)
+            glow = nz.ramp(t, FIRE[v]) * F(0.75)
         else:
-            t = np.clip(0.22 + 0.72 * core ** 1.3 * (0.85 + 0.3 * fl), 0, 1)
-            glow = nz.ramp(t, FIRE[v])
-        col = PAL[v]["scorch"][None] * 0.4 + glow * 0.2
+            # an ember deep in the socket: coloured, hottest in the middle, never a white bead
+            t = np.clip(0.12 + 0.48 * core ** 1.6 * (0.85 + 0.3 * fl), 0, 1)
+            glow = nz.ramp(t, FIRE[v]) * F(0.75)
+        col = PAL[v]["scorch"][None] * 0.4 + glow * 0.15
         out[v] = (col, c.full(0.0), glow)
     return out, F(0.01) * fl, c.full(0.1), c.full(0.8), c.full(0.0)
 
 
 def m_eye(c):
-    """The pupils: embers, white-hot where they face out of the socket, orange round the sides."""
+    """The pupils: live coals. A dark, cracked crust with the fire showing through the cracks, hottest where they face
+    out of the socket (a smooth glowing bead reads as a toy)."""
     rr, ax = eye_axis(c, "eye_radius", 1.0)
     front = np.clip(np.sum(c.onrm * ax, axis=1), 0, 1)
     fl = nz.fbm(c.pos * F(2.5), 3, seed=35)
+    cracks = nz.smoothstep(0.5, 0.82, nz.ridged(c.pos * F(2.6), 3, seed=36))
     out = {}
     for v in VARIANTS:
-        t = np.clip(0.5 + 0.34 * front ** 0.7 * (1 - 0.3 * np.clip(rr, 0, 1)) + 0.06 * (fl - 0.5), 0, 1)
-        glow = nz.ramp(t, FIRE[v])
-        out[v] = (glow * 0.45, c.full(0.0), glow)
-    return out, F(0.004) * fl, c.full(0.3), c.full(0.4), c.full(0.0)
+        t = np.clip(0.24 + 0.2 * front ** 0.8 + 0.36 * cracks * (0.55 + 0.45 * front) + 0.08 * (fl - 0.5), 0, 1)
+        glow = nz.ramp(t, FIRE[v]) * F(0.9)
+        col = PAL[v]["scorch"][None] * 0.5 + glow * 0.25
+        out[v] = (col, c.full(0.0), glow)
+    return out, F(0.004) * fl - F(0.006) * cracks, c.full(0.25), c.full(0.5), c.full(0.0)
 
 
 def m_horn(c):
@@ -298,11 +366,11 @@ def m_horn(c):
     out = {}
     for v in VARIANTS:
         base = PAL[v]["horn"][None] * (0.8 + 0.5 * streak[:, None])
-        col = base + (rgb(0.42, 0.4, 0.37)[None] * PAL[v]["bone_tint"][None] - base) * (wear[:, None] * 0.55)
+        col = base + (rgb(0.36, 0.34, 0.31)[None] * PAL[v]["bone_tint"][None] - base) * (wear[:, None] * 0.5)
         col = col * (0.55 + 0.45 * c.ao[:, None])
-        out[v] = (col, np.clip(0.45 + 0.35 * wear, 0, 1), None)
-    spec = np.clip(0.45 + 0.35 * wear + 0.1 * rings, 0, 1)
-    return out, height, spec, np.clip(0.42 - 0.2 * wear, 0.15, 0.9), c.full(0.6)
+        out[v] = (col, np.clip(0.22 + 0.25 * wear + 0.08 * rings, 0, 1), None)
+    spec = np.clip(0.3 + 0.3 * wear + 0.12 * rings - 0.1 * streak, 0, 1)
+    return out, height, spec, np.clip(0.48 - 0.2 * wear, 0.15, 0.9), c.full(0.6)
 
 
 def m_leather(c):
@@ -323,16 +391,17 @@ def m_leather(c):
 
 
 def m_gem(c):
+    """A deep-coloured cut stone with a dull fire inside: dark facets, a soft glow in the heart only."""
     n = c.onrm
     facet = nz.value(np.round(n * F(3.0)) * F(7.3), seed=61)            # one tint per facet
     core = np.clip(1 - np.linalg.norm(c.pos - np.asarray(c.anchors.get("gem", [0, 0, 0]), F), axis=1) / F(3.5), 0, 1)
     out = {}
     for v in VARIANTS:
         P = PAL[v]
-        col = P["gem"][None] * (0.55 + 0.9 * facet[:, None]) + P["gem_hi"][None] * (0.2 * core[:, None])
-        glow = P["gem_hi"][None] * (0.18 + 0.45 * core[:, None] ** 1.5) * (0.7 + 0.5 * facet[:, None])
-        out[v] = (col, c.full(1.0), glow)
-    return out, c.full(0.0), c.full(1.0), c.full(0.05), c.full(0.0)
+        col = P["gem"][None] * (0.55 + 0.9 * facet[:, None]) + P["gem_hi"][None] * (0.12 * core[:, None])
+        glow = P["gem_hi"][None] * (0.07 + 0.3 * core[:, None] ** 2) * (0.65 + 0.5 * facet[:, None])
+        out[v] = (col, c.full(0.75), glow)
+    return out, c.full(0.0), c.full(0.85), c.full(0.05), c.full(0.0)
 
 
 def m_cavity(c):
@@ -357,16 +426,22 @@ def m_cavity(c):
 
 
 def m_iron(c):
+    """Blackened iron fittings: dark, rust-brown in the creases and pits, bright only where worn."""
     p = c.pos
     big = nz.fbm(p * F(0.3), 3, seed=81)
     fine = nz.fbm(p * F(5.0), 2, seed=82)
+    pit = pits(p, 3.0, 83, density=0.4)
+    scr = scratches(p, 84)
     wear = nz.smoothstep(0.15, 0.7, convexity(c))
+    rust = np.clip((1 - c.ao) * 1.2 + 0.5 * pit + 0.25 * nz.smoothstep(0.55, 0.8, big) - 0.15, 0, 1)
     out = {}
     for v in VARIANTS:
-        col = PAL[v]["iron"][None] * (0.8 + 0.4 * big[:, None]) + rgb(0.35, 0.34, 0.33)[None] * wear[:, None] * 0.5
+        col = PAL[v]["iron"][None] * (0.78 + 0.4 * big[:, None]) + rgb(0.33, 0.32, 0.31)[None] * (wear * 0.45 + scr * 0.3)[:, None]
+        col = col + (rgb(0.13, 0.075, 0.045)[None] - col) * (0.45 * rust[:, None])
         col = col * (0.5 + 0.5 * c.ao[:, None])
-        out[v] = (col, np.clip(0.55 + 0.35 * wear, 0, 1), None)
-    return out, F(0.006) * fine, np.clip(0.5 + 0.4 * wear, 0, 1), np.clip(0.4 - 0.2 * wear, 0.15, 0.9), c.full(1.0)
+        out[v] = (col, np.clip((0.3 + 0.35 * wear + 0.2 * scr) * (1 - 0.6 * rust), 0, 1), None)
+    spec = np.clip((0.36 + 0.4 * wear + 0.2 * scr) * (1 - 0.6 * rust), 0, 1)
+    return out, F(0.006) * fine - F(0.01) * pit, spec, np.clip(0.45 - 0.2 * wear + 0.3 * rust, 0.15, 0.92), c.full(1.0)
 
 
 BLADE = {}
@@ -382,21 +457,27 @@ def m_steel(c):
         edge = nz.smoothstep(0.2, 0.7, convexity(c))
     forge = nz.fbm(p * F(np.array([0.9, 0.12, 0.9])), 4, seed=91)
     fine = nz.fbm(p * F(6.0), 2, seed=92)
-    scratch = nz.smoothstep(0.82, 0.95, nz.ridged(p * F(np.array([5.0, 0.35, 5.0])), 2, seed=93))
+    scratch = np.maximum(nz.smoothstep(0.82, 0.95, nz.ridged(p * F(np.array([5.0, 0.35, 5.0])), 2, seed=93)) * 0.8,
+                         scratches(p, 94))
+    scale = nz.smoothstep(0.5, 0.85, nz.fbm(p * F(0.5), 3, seed=95))      # dark forge scale left in soft patches
+    pit = pits(p, 3.2, 96, size=0.13, density=0.3)
     near_guard = np.clip(1 - (p[:, 1] - F(11.0)) / F(18.0), 0, 1) if c.item == "sword" else c.full(0.0)
-    height = F(0.012) * forge + F(0.004) * fine - F(0.01) * scratch
+    height = F(0.012) * forge + F(0.004) * fine - F(0.01) * scratch - F(0.008) * pit
     out = {}
     for v in VARIANTS:
         P = PAL[v]
-        col = P["steel"][None] * (0.75 + 0.5 * forge[:, None])
-        col = col + (P["steel_edge"][None] - col) * (edge[:, None] * 0.9)
-        col = col + rgb(0.5, 0.5, 0.5)[None] * scratch[:, None] * 0.25
+        col = P["steel"][None] * (0.72 + 0.5 * forge[:, None])
+        col = col * (1 - 0.2 * scale * (1 - edge))[:, None]
+        col = col + (P["steel_edge"][None] - col) * (edge[:, None] * 0.85)
+        col = col + rgb(0.45, 0.45, 0.45)[None] * scratch[:, None] * 0.25
+        col = col * (1 - 0.5 * pit)[:, None]
         # heat discolouration near the guard, in the variant's fire colour
-        col = col + nz.ramp(F(0.5) * np.ones(c.n), FIRE[v]) * (0.22 * near_guard[:, None] ** 2)
+        col = col + nz.ramp(F(0.5) * np.ones(c.n), FIRE[v]) * (0.2 * near_guard[:, None] ** 2)
         col = col * (0.6 + 0.4 * c.ao[:, None])
-        out[v] = (col, np.clip(0.55 + 0.45 * edge, 0, 1), None)
-    spec = np.clip(0.55 + 0.4 * edge + 0.15 * scratch, 0, 1)
-    rough = np.clip(0.42 - 0.3 * edge + 0.1 * forge, 0.08, 0.9)
+        out[v] = (col, np.clip((0.36 + 0.4 * edge + 0.15 * scratch) * (1 - 0.25 * scale * (1 - edge)) * (1 - 0.5 * pit), 0, 1),
+                  None)
+    spec = np.clip((0.45 + 0.4 * edge + 0.15 * scratch) * (1 - 0.25 * scale * (1 - edge)) * (1 - 0.5 * pit), 0, 1)
+    rough = np.clip(0.45 - 0.3 * edge + 0.1 * forge + 0.15 * scale, 0.08, 0.9)
     return out, height, spec, rough, c.full(1.0)
 
 
@@ -406,8 +487,8 @@ def m_rune(c):
     pulse = nz.smoothstep(0.3, 0.85, flow)
     out = {}
     for v in VARIANTS:
-        glow = nz.ramp(0.45 + 0.5 * pulse, FIRE[v])
-        col = PAL[v]["scorch"][None] * 0.6 + glow * 0.3
+        glow = nz.ramp(0.36 + 0.46 * pulse, FIRE[v]) * F(0.9)
+        col = PAL[v]["scorch"][None] * 0.6 + glow * 0.25
         out[v] = (col, c.full(0.1), glow)
     return out, F(0.01) * flow, c.full(0.3), c.full(0.5), c.full(0.0)
 
@@ -422,8 +503,8 @@ def m_wood(c):
     for v in VARIANTS:
         col = PAL[v]["wood"][None] * (0.7 + 0.6 * rings[:, None]) * (0.8 + 0.4 * grain[:, None])
         col = col * (0.55 + 0.45 * c.ao[:, None])
-        out[v] = (col, c.full(0.25), None)
-    return out, height, np.clip(0.35 + 0.15 * rings, 0, 1), c.full(0.45), c.full(0.0)
+        out[v] = (col, c.full(0.08), None)      # oiled, handled wood: a faint sheen, no mirror
+    return out, height, np.clip(0.25 + 0.12 * rings, 0, 1), c.full(0.55), c.full(0.0)
 
 
 def shield_groove(c):
@@ -511,6 +592,9 @@ def main():
     if "blade_outline" in anchors:
         BLADE[a.item] = s2.Shape2D(np.array(anchors["blade_outline"]), res=0.01, pad=3.0)
     bk = Bakes(a.bakes, a.size, a.hi)
+    texel = estimate_texel_size(bk)
+    DETAIL[0] = float(np.clip(0.0085 / texel, 0.3, 1.0))
+    log("texel %.4f units: fine detail scale %.2f" % (texel, DETAIL[0]))
     S = a.size
     lab = bk.label.ravel()
     color = {v: np.zeros((S * S, 3), np.uint8) for v in VARIANTS}
@@ -548,7 +632,6 @@ def main():
 
     # ---- normal map: baked high-poly normals + painted detail (DirectX: G = -dh/drow ... see notes)
     H = height.reshape(S, S)
-    texel = estimate_texel_size(bk)
     hp = np.pad(H, 1, mode="edge")
     dx = (hp[1:-1, 2:] - hp[1:-1, :-2]) / F(2 * texel)
     dy = (hp[2:, 1:-1] - hp[:-2, 1:-1]) / F(2 * texel)

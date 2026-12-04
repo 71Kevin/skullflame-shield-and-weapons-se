@@ -1,12 +1,17 @@
 """Renders a built NIF as the game would assemble it (Cycles): every shape read back from the file with PyNifly; the
-lighting shapes with the painted textures (PNG sources: diffuse, glow, environment mask as metalness), the effect
-shapes additive with the flame texture through the variant's palette, their vertex alpha and emissive multiple (one
-frame of the animation). Validates the effect geometry, UVs, vertex colours and texture paths offline.
+lighting shapes with the painted textures (PNG sources: diffuse, glow; the normal map with its specular mask in alpha;
+the environment mask times the shader's environment scale as metalness; the shader's glossiness and specular strength),
+the effect shapes additive with the flame texture through the variant's palette, their vertex alpha and emissive
+multiple (one frame of the animation). Validates the effect geometry, UVs, vertex colours and texture paths offline.
+(The effect shader records of the enchantments are the game's own and are not drawn.)
   blender -b --factory-startup --python tools/dev/render_nif.py -- <nif> <tex work dir> <fx dir> <out.png>
-      [--views front,threequarter] [--size 900] [--res 2048] [--bg dark|light] [--focus x,y,z --span s]
+      [--views front,threequarter] [--size 900] [--res 2048] [--bg dark|light] [--light studio|outdoor]
+      [--focus x,y,z --span s]
+--light outdoor: midday sun and a bright sky over brown ground (how the game's exteriors light an item);
 --focus/--span: close-up on a point (NIF coordinates) showing s units across."""
 import math
 import os
+import struct
 import sys
 
 import bpy
@@ -40,13 +45,40 @@ world = bpy.data.worlds.new("w")
 scene.world = world
 world.use_nodes = True
 dark = opts.get("--bg", "dark") == "dark"
-world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.03, 0.03, 0.035, 1) if dark else (0.4, 0.42, 0.45, 1)
-world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
-for name, energy, rot, col in (("key", 2.6, (55, -15, -35), (1, 0.97, 0.92)), ("fill", 0.8, (70, 0, 140), (0.75, 0.85, 1.0)),
-                               ("rim", 1.6, (110, 0, 180), (1, 1, 1))):
+outdoor = opts.get("--light", "studio") == "outdoor"
+wn = world.node_tree
+if outdoor:
+    # sky above, brown ground below (seen by the reflections), the camera sees a flat backdrop
+    coord = wn.nodes.new("ShaderNodeTexCoord")
+    sep = wn.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = wn.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.45
+    ramp.color_ramp.elements[0].color = (0.32, 0.27, 0.21, 1)
+    ramp.color_ramp.elements[1].position = 0.6
+    ramp.color_ramp.elements[1].color = (0.62, 0.72, 0.88, 1)
+    mapr = wn.nodes.new("ShaderNodeMapRange")
+    mapr.inputs["From Min"].default_value = -1.0
+    wn.links.new(coord.outputs["Generated"], sep.inputs[0])
+    wn.links.new(sep.outputs["Z"], mapr.inputs["Value"])
+    wn.links.new(mapr.outputs["Result"], ramp.inputs["Fac"])
+    lp = wn.nodes.new("ShaderNodeLightPath")
+    mix = wn.nodes.new("ShaderNodeMixRGB")
+    mix.inputs["Color2"].default_value = (0.42, 0.44, 0.46, 1) if not dark else (0.05, 0.05, 0.055, 1)
+    wn.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+    wn.links.new(ramp.outputs["Color"], mix.inputs["Color1"])
+    wn.links.new(mix.outputs["Color"], wn.nodes["Background"].inputs["Color"])
+    wn.nodes["Background"].inputs["Strength"].default_value = 1.1
+    lights = (("sun", 5.5, (40, -10, -30), (1, 0.96, 0.88)),)
+else:
+    wn.nodes["Background"].inputs["Color"].default_value = (0.03, 0.03, 0.035, 1) if dark else (0.4, 0.42, 0.45, 1)
+    wn.nodes["Background"].inputs["Strength"].default_value = 1.0
+    lights = (("key", 2.6, (55, -15, -35), (1, 0.97, 0.92)), ("fill", 0.8, (70, 0, 140), (0.75, 0.85, 1.0)),
+              ("rim", 1.6, (110, 0, 180), (1, 1, 1)))
+for name, energy, rot, col in lights:
     l = bpy.data.objects.new(name, bpy.data.lights.new(name, "SUN"))
     l.data.energy = energy
     l.data.color = col
+    l.data.angle = math.radians(2)
     l.rotation_euler = Euler(tuple(math.radians(a) for a in rot))
     scene.collection.objects.link(l)
 
@@ -78,6 +110,31 @@ def src_png(tex_path, suffix=""):
     return os.path.join(texdir, item, stem + suffix + ".png")
 
 
+normal_images = {}
+
+
+def normal_and_spec(path):
+    """The painter's normal map (BGRA DDS, DirectX) -> (OpenGL normal image, specular mask image)."""
+    if path not in normal_images:
+        raw = np.fromfile(path, np.uint8)
+        h, w = struct.unpack_from("<II", raw, 12)
+        px = raw[128:128 + h * w * 4].reshape(h, w, 4)[..., [2, 1, 0, 3]].astype(np.float32) / 255
+        step = max(1, w // res) if res else 1
+        px = np.flipud(px[::step, ::step])
+        nrm = px.copy()
+        nrm[..., 1] = 1.0 - nrm[..., 1]                 # DirectX -> OpenGL green
+        nrm[..., 3] = 1.0
+        spec = np.dstack([px[..., 3]] * 3 + [np.ones(px.shape[:2], np.float32)])
+        out = []
+        for name, arr in (("n", nrm), ("s", spec)):
+            img = bpy.data.images.new(os.path.basename(path) + name, arr.shape[1], arr.shape[0], alpha=True)
+            img.colorspace_settings.name = "Non-Color"
+            img.pixels.foreach_set(arr.ravel())
+            out.append(img)
+        normal_images[path] = out
+    return normal_images[path]
+
+
 def lighting_material(shape, props, tex):
     m = bpy.data.materials.new(shape.name)
     m.use_nodes = True
@@ -88,11 +145,34 @@ def lighting_material(shape, props, tex):
     dif = nt.nodes.new("ShaderNodeTexImage")
     dif.image = image(os.path.join(texdir, item, stem + "_d.png"))
     nt.links.new(dif.outputs["Color"], bsdf.inputs["Base Color"])
+    # Blinn-Phong glossiness -> GGX roughness; specular strength x the mask in the normal map's alpha
+    gloss = float(getattr(props, "Glossiness", 50.0))
+    bsdf.inputs["Roughness"].default_value = (2.0 / (gloss + 2.0)) ** 0.25
+    spec_level = nt.nodes.new("ShaderNodeMath")
+    spec_level.operation = "MULTIPLY"
+    spec_level.inputs[1].default_value = float(getattr(props, "Spec_Str", 1.0))
+    npath = os.path.join(texdir, item, os.path.splitext(os.path.basename(tex.get("Normal", "")))[0] + ".dds")
+    if "Normal" in tex and os.path.isfile(npath):
+        nimg, simg = normal_and_spec(npath)
+        ntex = nt.nodes.new("ShaderNodeTexImage")
+        ntex.image = nimg
+        nmap = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+        nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+        stex = nt.nodes.new("ShaderNodeTexImage")
+        stex.image = simg
+        nt.links.new(stex.outputs["Color"], spec_level.inputs[0])
+    else:
+        spec_level.inputs[0].default_value = 0.5
+    nt.links.new(spec_level.outputs[0], bsdf.inputs["Specular IOR Level"])
     if "EnvMask" in tex:
         env = nt.nodes.new("ShaderNodeTexImage")
         env.image = image(os.path.join(texdir, item, stem + "_m.png"), "Non-Color")
-        nt.links.new(env.outputs["Color"], bsdf.inputs["Metallic"])
-        bsdf.inputs["Roughness"].default_value = 0.35
+        envs = nt.nodes.new("ShaderNodeMath")
+        envs.operation = "MULTIPLY"
+        envs.inputs[1].default_value = float(getattr(props, "Env_Map_Scale", 1.0))
+        nt.links.new(env.outputs["Color"], envs.inputs[0])
+        nt.links.new(envs.outputs[0], bsdf.inputs["Metallic"])
     if "Glow" in tex:
         g = nt.nodes.new("ShaderNodeTexImage")
         g.image = image(os.path.join(texdir, item, stem + "_g.png"))
