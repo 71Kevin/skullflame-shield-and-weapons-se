@@ -49,22 +49,27 @@ FIRE = {
     "azure": [(0.0, (0.0, 0.0, 0.0)), (0.22, (0.01, 0.06, 0.36)), (0.48, (0.05, 0.3, 0.95)), (0.72, (0.25, 0.68, 1.0)),
               (0.9, (0.6, 0.88, 1.0)), (1.0, (0.88, 0.96, 1.0))],
 }
+# Aged, darkened metals (antique gold / bronze under verdigris / old silver) with tarnish in broad patches and grime
+# in the creases: they sit with the base game's worn steel, leather and bone instead of reading as new paint.
 PAL = {
-    "crimson": dict(metal=rgb(0.8, 0.58, 0.22), metal_hi=rgb(1.0, 0.86, 0.5), crevice=rgb(0.2, 0.1, 0.04),
-                    patina=None, env=0.9, gem=rgb(0.55, 0.02, 0.05), gem_hi=rgb(1.0, 0.35, 0.3),
-                    cavity=rgb(0.16, 0.025, 0.01), bone_tint=rgb(1.0, 0.95, 0.88), steel=rgb(0.2, 0.19, 0.19),
-                    steel_edge=rgb(0.66, 0.64, 0.62), scorch=rgb(0.25, 0.06, 0.02), horn=rgb(0.09, 0.08, 0.08),
-                    leather=rgb(0.2, 0.1, 0.05), wood=rgb(0.22, 0.11, 0.06), iron=rgb(0.17, 0.165, 0.16)),
-    "emerald": dict(metal=rgb(0.43, 0.38, 0.17), metal_hi=rgb(0.78, 0.7, 0.38), crevice=rgb(0.05, 0.16, 0.09),
-                    patina=rgb(0.18, 0.46, 0.32), env=0.7, gem=rgb(0.02, 0.42, 0.13), gem_hi=rgb(0.45, 1.0, 0.5),
-                    cavity=rgb(0.02, 0.1, 0.03), bone_tint=rgb(0.93, 0.97, 0.86), steel=rgb(0.15, 0.17, 0.15),
-                    steel_edge=rgb(0.6, 0.64, 0.6), scorch=rgb(0.04, 0.16, 0.05), horn=rgb(0.07, 0.085, 0.07),
-                    leather=rgb(0.13, 0.12, 0.065), wood=rgb(0.14, 0.12, 0.07), iron=rgb(0.13, 0.15, 0.13)),
-    "azure": dict(metal=rgb(0.6, 0.64, 0.7), metal_hi=rgb(0.93, 0.95, 0.99), crevice=rgb(0.06, 0.08, 0.15),
-                  patina=None, env=1.0, gem=rgb(0.03, 0.1, 0.55), gem_hi=rgb(0.4, 0.65, 1.0),
-                  cavity=rgb(0.01, 0.03, 0.12), bone_tint=rgb(0.94, 0.96, 1.0), steel=rgb(0.14, 0.16, 0.22),
-                  steel_edge=rgb(0.7, 0.75, 0.82), scorch=rgb(0.03, 0.07, 0.2), horn=rgb(0.07, 0.075, 0.09),
-                  leather=rgb(0.11, 0.1, 0.11), wood=rgb(0.13, 0.12, 0.15), iron=rgb(0.15, 0.16, 0.19)),
+    "crimson": dict(metal=rgb(0.53, 0.4, 0.19), metal_hi=rgb(0.82, 0.69, 0.43), crevice=rgb(0.06, 0.045, 0.025),
+                    tarnish=rgb(0.25, 0.19, 0.1), patina=None, env=0.75, gem=rgb(0.42, 0.02, 0.04),
+                    gem_hi=rgb(0.95, 0.3, 0.24), cavity=rgb(0.07, 0.012, 0.006), bone_tint=rgb(1.0, 0.96, 0.9),
+                    steel=rgb(0.2, 0.19, 0.19), steel_edge=rgb(0.66, 0.64, 0.62), scorch=rgb(0.16, 0.05, 0.02),
+                    horn=rgb(0.09, 0.08, 0.08), leather=rgb(0.17, 0.09, 0.05), wood=rgb(0.18, 0.1, 0.06),
+                    iron=rgb(0.17, 0.165, 0.16)),
+    "emerald": dict(metal=rgb(0.37, 0.335, 0.19), metal_hi=rgb(0.66, 0.6, 0.4), crevice=rgb(0.04, 0.07, 0.05),
+                    tarnish=rgb(0.15, 0.15, 0.1), patina=rgb(0.2, 0.34, 0.27), env=0.6, gem=rgb(0.02, 0.32, 0.11),
+                    gem_hi=rgb(0.4, 0.9, 0.45), cavity=rgb(0.012, 0.05, 0.016), bone_tint=rgb(0.95, 0.97, 0.88),
+                    steel=rgb(0.15, 0.17, 0.15), steel_edge=rgb(0.6, 0.64, 0.6), scorch=rgb(0.04, 0.12, 0.04),
+                    horn=rgb(0.07, 0.085, 0.07), leather=rgb(0.12, 0.11, 0.065), wood=rgb(0.13, 0.11, 0.07),
+                    iron=rgb(0.13, 0.15, 0.13)),
+    "azure": dict(metal=rgb(0.48, 0.5, 0.54), metal_hi=rgb(0.8, 0.82, 0.86), crevice=rgb(0.04, 0.05, 0.08),
+                  tarnish=rgb(0.16, 0.17, 0.19), patina=None, env=0.85, gem=rgb(0.03, 0.08, 0.42),
+                  gem_hi=rgb(0.36, 0.58, 0.95), cavity=rgb(0.008, 0.02, 0.07), bone_tint=rgb(0.95, 0.96, 1.0),
+                  steel=rgb(0.14, 0.16, 0.22), steel_edge=rgb(0.7, 0.75, 0.82), scorch=rgb(0.03, 0.06, 0.16),
+                  horn=rgb(0.07, 0.075, 0.09), leather=rgb(0.11, 0.1, 0.11), wood=rgb(0.12, 0.11, 0.13),
+                  iron=rgb(0.15, 0.16, 0.19)),
 }
 
 
@@ -140,45 +145,59 @@ def convexity(c):
 def m_metal(c, groove=None):
     p = c.pos
     d1, d2 = nz.cellular(p * F(0.85), seed=11)
-    dent = nz.smoothstep(0.0, 0.55, d1)                     # hammer dents: round hollows
+    dent = nz.smoothstep(0.0, 0.55, d1)                     # hammer dents: shallow round hollows
     big = nz.fbm(p * F(0.06), 3, seed=12)
     mid = nz.fbm(p * F(0.45), 4, seed=13)
     fine = nz.fbm(p * F(3.2), 3, seed=14)
+    tarn = nz.smoothstep(0.42, 0.72, nz.fbm(p * F(0.14), 4, seed=15))      # tarnished patches
     cx = convexity(c)
-    wear = np.clip(nz.smoothstep(0.15, 0.7, cx) * (0.7 + 0.6 * mid) + 0.25 * nz.smoothstep(0.6, 0.8, fine), 0, 1)
-    dirt = np.clip((1 - c.ao) ** 1.4 * 1.3 + nz.smoothstep(-0.2, -0.75, cx) * 0.8, 0, 1) * (0.7 + 0.5 * big)
-    height = F(0.035) * dent + F(0.008) * fine
+    wear = np.clip(nz.smoothstep(0.15, 0.7, cx) * (0.6 + 0.6 * mid) + 0.15 * nz.smoothstep(0.65, 0.85, fine), 0, 1)
+    dirt = np.clip((1 - c.ao) ** 1.2 * 1.45 + nz.smoothstep(-0.15, -0.7, cx) * 0.9, 0, 1) * (0.75 + 0.45 * big)
+    height = F(0.016) * dent + F(0.006) * fine
     if groove is not None:
         height = height - F(0.12) * groove
         dirt = np.clip(dirt + 0.85 * groove, 0, 1)
     out = {}
     for v in VARIANTS:
         P = PAL[v]
-        base = P["metal"][None] * (0.82 + 0.3 * big[:, None] + 0.12 * (mid[:, None] - 0.5))
-        col = base + (P["metal_hi"][None] - base) * (wear[:, None] * 0.85)
+        base = P["metal"][None] * (0.84 + 0.26 * big[:, None] + 0.1 * (mid[:, None] - 0.5))
+        base = base + (P["tarnish"][None] - base) * (tarn[:, None] * (1 - wear[:, None]) * 0.38)
+        col = base + (P["metal_hi"][None] - base) * (wear[:, None] * 0.7)
         crev = P["crevice"]
         if P["patina"] is not None:
             # verdigris settles in the creases and dents
-            pat = np.clip(dirt * 1.5 + 0.5 * nz.smoothstep(0.5, 0.78, mid) - 0.2, 0, 1)
-            col = col + (P["patina"][None] - col) * (pat[:, None] * 0.75)
-            crev = P["crevice"]
-        col = col + (crev[None] - col) * (dirt[:, None] * 0.7)
-        env = np.clip(F(P["env"]) * (0.55 + 0.45 * wear) * (1 - 0.6 * dirt), 0, 1)
+            pat = np.clip(dirt * 1.4 + 0.45 * nz.smoothstep(0.5, 0.78, mid) - 0.2, 0, 1)
+            col = col + (P["patina"][None] - col) * (pat[:, None] * 0.7)
+        col = col + (crev[None] - col) * (dirt[:, None] * 0.8)
+        env = np.clip(F(P["env"]) * (0.5 + 0.5 * wear) * (1 - 0.7 * dirt) * (1 - 0.35 * tarn), 0, 1)
         out[v] = (col, env, None)
-    spec = np.clip(0.55 + 0.4 * wear - 0.45 * dirt, 0.05, 1)
-    rough = np.clip(0.38 - 0.2 * wear + 0.35 * dirt + 0.08 * fine, 0.12, 0.9)
+    spec = np.clip(0.45 + 0.4 * wear - 0.4 * dirt - 0.15 * tarn, 0.05, 1)
+    rough = np.clip(0.42 - 0.2 * wear + 0.35 * dirt + 0.12 * tarn + 0.08 * fine, 0.12, 0.9)
     return out, height, spec, rough, c.full(1.0)
 
 
-def socket_glow(c):
-    """0..1 glow of each texel from the nearest eye socket centre (bright core, fading to the rim)."""
-    best = np.full(c.n, 0.0, F)
+def eye_axis(c, radius_key="radius", scale=1.15):
+    """For each texel, relative to its nearest eye socket: the distance from the line the socket looks along (through
+    the opening's centre, "eye"), in units of the opening's radius, and the outward axis. Glows measured this way
+    are centred in the opening as seen from the front, so both eyes look straight ahead."""
+    best = np.full(c.n, np.inf, F)
+    rr = np.zeros(c.n, F)
+    ax = np.zeros((c.n, 3), F)
     for s in c.anchors.get("sockets", []):
-        cen = np.asarray(s["centre"], F)
-        r = F(s["radius"])
-        d = np.linalg.norm(c.pos - cen, axis=1) / r
-        best = np.maximum(best, np.clip(1.15 - 0.75 * d, 0, 1))
-    return best
+        e = np.asarray(s.get("eye", s["centre"]), F)
+        a = np.asarray(s["axis"], F)
+        w = c.pos - e
+        dist = np.linalg.norm(w, axis=1)
+        radial = np.linalg.norm(w - (w @ a)[:, None] * a[None], axis=1) / F(s[radius_key] * scale)
+        near = dist < best
+        best[near] = dist[near]
+        rr[near] = radial[near]
+        ax[near] = a
+    return rr, ax
+
+
+def has_pupils(c):
+    return any("eye_radius" in s for s in c.anchors.get("sockets", []))
 
 
 def near_socket(c, reach=2.2):
@@ -189,46 +208,83 @@ def near_socket(c, reach=2.2):
     return best
 
 
+def soot(c):
+    """Shield only: the skull is blackened where it grows out of the burning panel (its rim, the back of the jaw)."""
+    if c.item != "shield" or "panel" not in c.anchors:
+        return c.full(0.0)
+    z_panel = F(c.anchors["panel"]["z"])
+    wob = nz.fbm(c.pos * F(0.35), 3, seed=29)
+    return np.clip(nz.smoothstep(z_panel - 3.5, z_panel - 0.3, c.pos[:, 2] + F(1.4) * (wob - 0.5)), 0, 1)
+
+
 def m_bone(c, teeth=False):
+    """Old bone: ivory to tea-stained, darker in the creases, smooth (no painted cracks: hairlines read as defects
+    at this scale), scorched around the eyes and sooted where it meets the fire."""
     p = c.pos
     stain = nz.fbm(p * F(0.22), 4, seed=21)
     blot = nz.fbm(p * F(0.9), 3, seed=22)
     pores = nz.fbm(p * F(9.0), 2, seed=23)
-    warp = np.stack([nz.fbm(p * F(0.3), 2, seed=24), nz.fbm(p * F(0.3), 2, seed=25), nz.fbm(p * F(0.3), 2, seed=26)], 1)
-    cr = nz.ridged(p * F(0.42) + warp * F(1.6), 3, seed=27)
-    crack = nz.smoothstep(0.86, 0.97, cr) * nz.smoothstep(0.45, 0.6, nz.fbm(p * F(0.12), 2, seed=28))
+    mott = nz.fbm(p * F(2.2), 3, seed=24)
     cx = convexity(c)
-    dirt = np.clip((1 - c.ao) ** 1.2 * 1.25 + nz.smoothstep(-0.15, -0.7, cx) * 0.6, 0, 1)
-    height = F(0.01) * pores - F(0.07) * crack + F(0.02) * blot
+    if teeth:
+        dirt = np.clip((1 - c.ao) ** 1.6 * 0.9 + nz.smoothstep(-0.2, -0.8, cx) * 0.35, 0, 1)
+    else:
+        dirt = np.clip((1 - c.ao) ** 1.2 * 1.3 + nz.smoothstep(-0.15, -0.7, cx) * 0.65, 0, 1)
+    height = F(0.012) * pores + F(0.02) * blot + F(0.006) * mott
     glow_near = near_socket(c)
+    sooty = soot(c)
     out = {}
     for v in VARIANTS:
         P = PAL[v]
-        base = rgb(0.86, 0.79, 0.64) if not teeth else rgb(0.9, 0.85, 0.7)
-        col = base[None] * P["bone_tint"][None] * (0.86 + 0.18 * blot[:, None])
-        col = col * (1 - 0.32 * nz.smoothstep(0.45, 0.75, stain)[:, None] * rgb(0.6, 0.75, 1.0)[None])
-        col = col + (rgb(0.16, 0.11, 0.07)[None] - col) * (dirt[:, None] * 0.78)
-        col = col * (1 - 0.65 * crack[:, None])
+        base = rgb(0.72, 0.66, 0.54) if not teeth else rgb(0.79, 0.73, 0.59)
+        col = base[None] * P["bone_tint"][None] * (0.86 + 0.16 * blot[:, None] + 0.06 * (mott[:, None] - 0.5))
+        # tea-coloured stains in broad patches
+        col = col + (rgb(0.47, 0.38, 0.25)[None] - col) * (0.5 * nz.smoothstep(0.42, 0.74, stain)[:, None])
+        crease = rgb(0.13, 0.09, 0.06) if not teeth else rgb(0.3, 0.22, 0.14)
+        col = col + (crease[None] - col) * (dirt[:, None] * (0.72 if not teeth else 0.6))
+        col = col + (rgb(0.06, 0.045, 0.035)[None] - col) * (0.6 * sooty[:, None])
         # fire light around the eyes scorches and tints the bone
         fire = np.asarray(nz.ramp(F(0.55) * np.ones(c.n), FIRE[v]))
-        col = col + (P["scorch"][None] - col) * (0.35 * glow_near[:, None] ** 1.5)
-        col = col + fire * (0.18 * glow_near[:, None] ** 2)
-        out[v] = (col, np.clip(0.06 + 0.06 * blot - 0.05 * dirt, 0, 1), None)
-    spec = np.clip(0.18 + 0.12 * blot - 0.15 * dirt + (0.15 if teeth else 0), 0.02, 1)
-    rough = np.clip(0.62 + 0.15 * stain + 0.15 * dirt - (0.12 if teeth else 0), 0.3, 0.95)
+        col = col + (P["scorch"][None] - col) * (0.3 * glow_near[:, None] ** 1.5)
+        col = col + fire * (0.1 * glow_near[:, None] ** 2)
+        out[v] = (col, np.clip(0.05 + 0.05 * blot - 0.05 * dirt, 0, 1), None)
+    spec = np.clip(0.15 + 0.1 * blot - 0.13 * dirt - 0.1 * sooty + (0.12 if teeth else 0), 0.02, 1)
+    rough = np.clip(0.66 + 0.15 * stain + 0.15 * dirt - (0.12 if teeth else 0), 0.3, 0.95)
     return out, height, spec, rough, c.full(0.0)
 
 
 def m_socket(c):
-    g = socket_glow(c)
+    """Socket walls. With pupils (the shield): charred and dim, lit red from deep inside, so the ember in the middle
+    carries the look. Without (the small skulls of the weapons): the glow itself is centred in the opening, a bright
+    core fading to deep red at the rim."""
+    rr, _ = eye_axis(c)
+    core = np.clip(1 - rr, 0, 1)
     fl = nz.fbm(c.pos * F(1.4), 3, seed=31)
+    pup = has_pupils(c)
     out = {}
     for v in VARIANTS:
-        t = np.clip(0.35 + 0.65 * g * (0.8 + 0.4 * fl), 0, 1)
-        glow = nz.ramp(t, FIRE[v])
-        col = PAL[v]["scorch"][None] * 0.5 + glow * 0.25
+        if pup:
+            t = np.clip(0.05 + 0.36 * core ** 1.8 * (0.8 + 0.4 * fl), 0, 1)
+            glow = nz.ramp(t, FIRE[v]) * F(0.8)
+        else:
+            t = np.clip(0.22 + 0.72 * core ** 1.3 * (0.85 + 0.3 * fl), 0, 1)
+            glow = nz.ramp(t, FIRE[v])
+        col = PAL[v]["scorch"][None] * 0.4 + glow * 0.2
         out[v] = (col, c.full(0.0), glow)
     return out, F(0.01) * fl, c.full(0.1), c.full(0.8), c.full(0.0)
+
+
+def m_eye(c):
+    """The pupils: embers, white-hot where they face out of the socket, orange round the sides."""
+    rr, ax = eye_axis(c, "eye_radius", 1.0)
+    front = np.clip(np.sum(c.onrm * ax, axis=1), 0, 1)
+    fl = nz.fbm(c.pos * F(2.5), 3, seed=35)
+    out = {}
+    for v in VARIANTS:
+        t = np.clip(0.5 + 0.34 * front ** 0.7 * (1 - 0.3 * np.clip(rr, 0, 1)) + 0.06 * (fl - 0.5), 0, 1)
+        glow = nz.ramp(t, FIRE[v])
+        out[v] = (glow * 0.45, c.full(0.0), glow)
+    return out, F(0.004) * fl, c.full(0.3), c.full(0.4), c.full(0.0)
 
 
 def m_horn(c):
@@ -273,14 +329,15 @@ def m_gem(c):
     out = {}
     for v in VARIANTS:
         P = PAL[v]
-        col = P["gem"][None] * (0.55 + 0.9 * facet[:, None]) + P["gem_hi"][None] * (0.25 * core[:, None])
-        glow = P["gem_hi"][None] * (0.25 + 0.55 * core[:, None] ** 1.5) * (0.7 + 0.5 * facet[:, None])
+        col = P["gem"][None] * (0.55 + 0.9 * facet[:, None]) + P["gem_hi"][None] * (0.2 * core[:, None])
+        glow = P["gem_hi"][None] * (0.18 + 0.45 * core[:, None] ** 1.5) * (0.7 + 0.5 * facet[:, None])
         out[v] = (col, c.full(1.0), glow)
     return out, c.full(0.0), c.full(1.0), c.full(0.05), c.full(0.0)
 
 
 def m_cavity(c):
-    """The fire panel: dark embers with swirling flames rising (the animated effect layer flows over it)."""
+    """The fire panel: a charred, smouldering bed with veins of fire (the animated flames flow over it and carry the
+    brightness)."""
     p = c.pos
     q = np.stack([p[:, 0] * F(0.16), p[:, 1] * F(0.09), p[:, 2] * F(0.16)], 1)
     w = np.stack([nz.fbm(q * F(1.7), 3, seed=71), nz.fbm(q * F(1.7), 3, seed=72), nz.fbm(q * F(1.7), 3, seed=73)], 1)
@@ -293,8 +350,8 @@ def m_cavity(c):
     height = F(0.05) * flame
     out = {}
     for v in VARIANTS:
-        glow = nz.ramp(0.12 + 0.66 * heat, FIRE[v]) * F(0.8)
-        col = PAL[v]["cavity"][None] * (0.7 + 0.6 * heat[:, None]) + glow * 0.15
+        glow = nz.ramp(0.04 + 0.8 * heat ** 1.6, FIRE[v]) * F(0.85)
+        col = PAL[v]["cavity"][None] * (0.6 + 0.6 * heat[:, None]) + glow * 0.12
         out[v] = (col, c.full(0.05), glow)
     return out, height, c.full(0.12), c.full(0.85), c.full(0.0)
 
@@ -385,7 +442,7 @@ def shield_groove(c):
 SHIELD_OUTER = None
 PAINTERS = {
     "metal": lambda c: m_metal(c, shield_groove(c)), "bone": m_bone, "teeth": lambda c: m_bone(c, teeth=True),
-    "socket": m_socket, "horn": m_horn, "leather": m_leather, "gem": m_gem, "cavity": m_cavity, "iron": m_iron,
+    "socket": m_socket, "eye": m_eye, "horn": m_horn, "leather": m_leather, "gem": m_gem, "cavity": m_cavity, "iron": m_iron,
     "steel": m_steel, "rune": m_rune, "wood": m_wood,
 }
 

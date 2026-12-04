@@ -4,8 +4,8 @@ An original Skyrim reinterpretation of the **Skullflame Shield** from World of W
 weapons in the same style. Every item comes in three fires: **Crimson**, **Emerald** and **Azure**. Twelve items in all,
 made at any forge without perks.
 
-- **Skullflame Shield**: a gilded heater shield with a crest gem, four riveted clamps holding dark horns and an angry
-  skull bursting out of a panel of living fire.
+- **Skullflame Shield**: a heater shield of old gold with a crest gem, four riveted clamps holding dark horns and an
+  angry skull with ember eyes bursting out of a panel of living fire, flames rising from behind it.
 - **Skullflame Sword**: a broad double-edged blade with flame tongues near the hilt, a glowing rune channel, a skull
   guard with horn quillons and a gem pommel.
 - **Skullflame War Axe**: a bearded crescent blade on a gilded collar with a skull on each face and a horn spur.
@@ -22,13 +22,14 @@ All the meshes, textures and effects are new: the models are built and textured 
 
   | Variant | Metal | Gem | Fire |
   |---|---|---|---|
-  | Crimson | gilded gold | ruby | red and orange |
+  | Crimson | antique gold | ruby | red and orange |
   | Emerald | dark bronze with verdigris | emerald | fel green |
-  | Azure | silver | sapphire | blue |
+  | Azure | old silver | sapphire | blue |
 
-- **Living fire**: animated flames rising from the skulls' eyes, a fire panel that flows behind the shield's skull,
-  fire running along the blades and over the mace's crown, glowing eyes, gems and runes. The flames are part of the
-  meshes (no scripts, no performance cost beyond the meshes).
+  Aged metals, worn bone and charred fire beds, toned to sit with Skyrim's own gear rather than stand out from it.
+- **Living fire**: animated flames rising from the skulls' eyes, a crown of fire behind the shield's skull and a fire
+  panel flowing under it, fire running along the blades and over the mace's crown, glowing eyes, gems and runes. The
+  flames are part of the meshes (no scripts, no performance cost beyond the meshes).
 - **Enchantments that never run out** (no charge, no soul gems), with effects in the item's fire colour.
 - **First-person models** for the shield, inventory markers, collision for dropped items.
 - **8K, 4K and 2K** texture packages.

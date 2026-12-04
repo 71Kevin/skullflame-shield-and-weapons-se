@@ -4,8 +4,8 @@ records).
 
   python tools/make_fx.py <out dir> [--size 1024]
 
-Writes PNG sources: flame.png (RGBA, grey intensity in RGB and A), embers.png, glow.png, grad_<variant>.png
-(256 x 16, left = cold/transparent, right = white-hot)."""
+Writes PNG sources: flame.png (RGBA, grey intensity in RGB and A: thin tongues), blaze.png (fuller flames), embers.png,
+glow.png, grad_<variant>.png (256 x 16, left = cold/transparent, right = white-hot)."""
 import argparse
 import os
 import sys
@@ -63,6 +63,25 @@ def flame_tile(size):
     return np.clip(f, 0, 1)
 
 
+def blaze_tile(size):
+    """Fuller flames for the big fires: broad bright bodies stretched along v, split into tongues; seamless."""
+    v, u = np.mgrid[0:size, 0:size].astype(F) / F(size)
+    warp = periodic_fbm(u, v, (2, 2), 3, 21) - 0.5
+    lift = periodic_fbm(u, v, (3, 2), 2, 22) - 0.5
+    uu = (u + warp * 0.35) % 1
+    vv = (v + lift * 0.15) % 1
+    # several columns across the tile: any card (it shows 0.44 of the width) holds a couple of flames
+    body = periodic_fbm(uu, vv, (7, 3), 5, 23)
+    tongues = periodic_fbm(uu, vv, (11, 2), 4, 24, ridged=True)
+    lo, hi = np.percentile(body, [42, 97])
+    f = np.clip((body - lo) / (hi - lo), 0, 1) ** 1.4 * np.clip(0.2 + 1.1 * tongues ** 1.4, 0, 1)
+    # even out the columns (a card's window must not fall in a dark lane)
+    row = np.tile(f.mean(0, keepdims=True), (1, 3))                    # wrap round: blur three copies
+    col = cv2.GaussianBlur(row, (0, 0), size * 0.05)[:, size:2 * size]
+    f = f * np.clip(f.mean() / np.maximum(col, 1e-4), 0.5, 2.5)
+    return np.clip(f * 1.8, 0, 1)
+
+
 def ember_tile(size, count=70, seed=3):
     rng = np.random.default_rng(seed)
     img = np.zeros((size, size), F)
@@ -102,6 +121,7 @@ def main():
         g = np.clip(np.round(x * 255), 0, 255).astype(np.uint8)
         return np.dstack([g, g, g, g])
     save_png(os.path.join(a.out, "flame.png"), grey_rgba(flame_tile(a.size)))
+    save_png(os.path.join(a.out, "blaze.png"), grey_rgba(blaze_tile(a.size)))
     save_png(os.path.join(a.out, "embers.png"), grey_rgba(ember_tile(a.size // 2)))
     save_png(os.path.join(a.out, "glow.png"), grey_rgba(glow_disc(256)))
     for v in VARIANTS:

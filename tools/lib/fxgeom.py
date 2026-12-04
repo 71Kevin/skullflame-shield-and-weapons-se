@@ -21,9 +21,10 @@ def grid_tris(rows, cols, start):
 
 
 def flame_cards(base, direction, up, length, width, cards=3, stations=8, alpha=0.9, u0=0.0, v_repeat=1.0,
-                bend=0.6, roll=0.0):
+                bend=0.6, roll=0.0, u_span=0.44):
     """Crossed cards along a quadratic curve leaving `base` along `direction` and bending towards `up`. Width tapers
-    to the tip; vertex alpha fades to the edges, the root and the tip. Texture v runs along the length."""
+    to the tip; vertex alpha fades to the edges, the root and the tip. Texture v runs along the length; each card shows
+    u_span of the texture's width (smaller: fewer, broader tongues)."""
     d = _norm(direction)
     up = _norm(up)
     p0 = np.asarray(base, float)
@@ -46,7 +47,7 @@ def flame_cards(base, direction, up, length, width, cards=3, stations=8, alpha=0
             cn = _norm(np.cross(t, wdir))
             for x in COLUMNS:
                 verts.append(q + wdir * x * half)
-                uvs.append((u0 + 0.5 + 0.22 * x, s * v_repeat))
+                uvs.append((u0 + 0.5 + 0.5 * u_span * x, s * v_repeat))
                 nrm.append(cn)
                 cols.append((1.0, 1.0, 1.0, alpha * (1 - x * x) * profile))
         tris += grid_tris(stations + 1, len(COLUMNS), start)

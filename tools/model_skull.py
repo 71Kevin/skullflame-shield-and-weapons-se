@@ -9,6 +9,7 @@ Writes cache/skull_<variant>.npz with the high-resolution mesh (v, f), a per-ver
 --flat-back cuts the back of the cranium flat (the shield's skull sits in the cavity); --jaw is the jaw opening in
 degrees."""
 import argparse
+import functools
 import os
 import sys
 import time
@@ -100,7 +101,7 @@ def nose(p):
     return d
 
 
-def mandible(p, jaw_deg, rami=True):
+def mandible(p, jaw_deg, rami=True, lower_teeth=8, lower_span=1.05):
     rot = sdf.rot_x(np.radians(jaw_deg))      # opening: the chin swings down and back about the hinge
     q = (p - HINGE) @ rot + HINGE
     # the body is a plate (taller than thick): the capsules run in a space squashed vertically
@@ -123,17 +124,18 @@ def mandible(p, jaw_deg, rami=True):
         d = sdf.smin(d, sdf.ellipsoid(q, c, (0.055, 0.32, 0.13), rotm), 0.07)
         d = sdf.smin(d, sdf.ellipsoid(q, (sx * 0.6, -0.42, -0.15), (0.08, 0.07, 0.09)), 0.05)
         d = sdf.smin(d, sdf.cone_capsule(q, (sx * 0.57, -0.82, 0.04), (sx * 0.58, -0.6, 0.12), 0.06, 0.035), 0.06)
-    lower = teeth_arc(q, -0.97, 0.35, 0.34, 0.26, np.linspace(-1.05, 1.05, 8), (0.058, 0.12, 0.05),
-                      canine=(1, 6), canine_len=1.7, down=False)
+    # lower_teeth/lower_span: a shorter row keeps the back teeth clear of what lies behind a wide-open jaw
+    lower = teeth_arc(q, -0.97, 0.35, 0.34, 0.26, np.linspace(-lower_span, lower_span, lower_teeth),
+                      (0.058, 0.12, 0.05), canine=(1, lower_teeth - 2), canine_len=1.7, down=False)
     return d, lower
 
 
-def skull_fields(p, jaw_deg=24.0, flat_back=False, rami=True):
+def skull_fields(p, jaw_deg=24.0, flat_back=False, rami=True, lower_teeth=8, lower_span=1.05):
     """(bone, teeth, socket) distances."""
     bone = sdf.smin(cranium(p, flat_back), face(p), 0.22)
     bone = sdf.ssub(bone, sockets(p), 0.05)
     bone = sdf.ssub(bone, nose(p), 0.03)
-    jaw, lower = mandible(p, jaw_deg, rami)
+    jaw, lower = mandible(p, jaw_deg, rami, lower_teeth, lower_span)
     upper = teeth_arc(p, -0.85, 0.37, 0.36, 0.29, np.linspace(-1.08, 1.08, 8), (0.062, 0.13, 0.055),
                       canine=(1, 6), canine_len=1.85, down=True)
     # mouth: the jaw is joined to the skull only at the hinge (no fill between the teeth)
@@ -145,6 +147,36 @@ def skull_fields(p, jaw_deg=24.0, flat_back=False, rami=True):
 def skull(p, jaw_deg=24.0, flat_back=False):
     bone, teeth, _ = skull_fields(p, jaw_deg, flat_back)
     return np.minimum(bone, teeth)
+
+
+@functools.lru_cache(maxsize=None)
+def eye_centres(depths=(0.8, 0.88, 0.96), res=0.004):
+    """Centre of each socket's opening as seen from the front: the centroid of the socket's cross-sections near the
+    face (the slanted brow cuts the top of the oval, so it sits lower than the oval's centre). Pupils go here, on the
+    line the face looks along, so both eyes look straight ahead."""
+    out = []
+    for sx in (-1, 1):
+        xs = np.arange(0.0, 0.75, res) * sx
+        ys = np.arange(-0.5, 0.25, res)
+        X, Y = np.meshgrid(xs, ys)
+        acc = []
+        for z in depths:
+            pts = np.column_stack([X.ravel(), Y.ravel(), np.full(X.size, z)]).astype(F)
+            inside = sockets(pts) < 0
+            acc.append(pts[inside, :2].mean(0))
+        out.append(np.array([*np.mean(acc, 0), 0.0]))
+    return out
+
+
+PUPIL_Z, PUPIL_R = 0.78, 0.08
+
+
+def pupils(p, z=PUPIL_Z, radius=PUPIL_R):
+    """Glowing embers in the sockets (round: they read the same from every side), at the openings' centres."""
+    d = np.full(len(p), np.inf, F)
+    for c in eye_centres():
+        d = np.minimum(d, sdf.ellipsoid(p, (c[0], c[1], z), (radius, radius, radius * 0.8)))
+    return d
 
 
 def socket_frames(jaw_deg=24.0):

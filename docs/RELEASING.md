@@ -11,6 +11,8 @@
    python tools\check_package.py out\package\2K
    ```
 
+   After a change in the look, refresh the README's contact sheet:
+   `python tools\dev\contact_sheet.py docs\images\variants.jpg` (Cycles renders of the twelve NIFs).
 4. Test in game (new save and an existing one): crafting at a forge and tempering, the three variants of each item
    in first and third person, the inventory preview, the enchantments (shield procs, weapon effects), the fire
    effects, and the shield on a UBE character with the UBE patch.

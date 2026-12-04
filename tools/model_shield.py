@@ -40,9 +40,11 @@ Z_BACK = -3.0
 Z_FRONT = -8.6
 Z_PANEL = -5.6
 SKULL_SCALE = 14.4
-SKULL_C = np.array([0.0, 1.6, -6.3])
+SKULL_C = np.array([0.0, 1.6, -6.9])
 SKULL_TILT = 0.12           # radians, the face looks a little down
 SKULL_CUT = -4.0            # the skull is cut flat here (inside the panel)
+JAW = 21.0                  # degrees open
+LOWER_TEETH = (6, 0.82)     # the lower row: count and half-span (radians), clear of the fire panel behind
 BEND = (0.0045, 0.0015)
 
 
@@ -150,7 +152,10 @@ def fields(p):
     for pts, r in HORNS:
         horns = np.minimum(horns, sdf.polyline_capsule(q, pts, r))
     # skull
-    bone, teeth, sock = model_skull.skull_fields(skull_space(q), 24.0, True, rami=False)
+    sq = skull_space(q)
+    bone, teeth, sock = model_skull.skull_fields(sq, JAW, True, rami=False, lower_teeth=LOWER_TEETH[0],
+                                                 lower_span=LOWER_TEETH[1])
+    eye = model_skull.pupils(sq) * F(SKULL_SCALE)
     cut = z - F(SKULL_CUT)
     bone = np.maximum(bone * F(SKULL_SCALE), cut)
     teeth = np.maximum(teeth * F(SKULL_SCALE), cut)
@@ -172,11 +177,12 @@ def fields(p):
     leather = np.minimum(leather, handle)
     comps = {
         "metal": np.minimum(metal, clamps), "gem": gem, "cavity": panel, "horn": horns, "bone": bone,
-        "teeth": teeth, "leather": leather, "iron": iron,
+        "teeth": teeth, "leather": leather, "iron": iron, "eye": eye,
     }
     total = sdf.smin(comps["metal"], panel, 0.3)
     total = sdf.smin(total, bone, 1.1)
     total = np.minimum(total, teeth)
+    total = np.minimum(total, eye)
     total = sdf.smin(total, horns, 0.5)
     total = np.minimum(total, gem)
     total = sdf.smin(total, leather, 0.25)
@@ -206,14 +212,33 @@ def anchors():
     """Effect anchors in NIF space: eye sockets (centre, axis, radius), horn tips, the gem, the fire panel."""
     out = {"sockets": [], "horn_tips": [], "gem": [float(GEM_C[0]), float(GEM_C[1]), -11.1]}
     R = sdf.rot_x(-SKULL_TILT)
-    for s in model_skull.socket_frames(24.0):
-        c = np.array(s["centre"]) @ R          # inverse of skull_space's rotation
-        a = np.array(s["axis"]) @ R
+
+    def to_nif(pt):
+        c = np.asarray(pt, float) @ R          # inverse of skull_space's rotation
         c = c * np.array([1, 1, -1]) * SKULL_SCALE + SKULL_C
-        a = a * np.array([1, 1, -1])
         c[2] += bend(c[None].astype(F))[0]
-        out["sockets"].append({"centre": c.tolist(), "axis": (a / np.linalg.norm(a)).tolist(),
-                               "radius": s["radius"] * SKULL_SCALE})
+        return c
+    for s, e in zip(model_skull.socket_frames(JAW), model_skull.eye_centres()):
+        a = (np.array(s["axis"]) @ R) * np.array([1, 1, -1])
+        out["sockets"].append({"centre": to_nif(s["centre"]).tolist(), "axis": (a / np.linalg.norm(a)).tolist(),
+                               "radius": s["radius"] * SKULL_SCALE,
+                               "eye": to_nif([e[0], e[1], model_skull.PUPIL_Z]).tolist(),
+                               "eye_radius": model_skull.PUPIL_R * SKULL_SCALE})
+    # roots of the flames that rise from behind the skull: points just inside the cranium's outline as seen from
+    # the front (hidden by the head), from one temple over the top to the other, each with its outward direction
+    out["crown"] = []
+    zc = 0.05
+    for ang in np.radians(np.linspace(-105, 105, 15)):
+        d2 = np.array([np.sin(ang), np.cos(ang)])
+        r = np.linspace(0.3, 1.4, 1101)
+        pts = np.column_stack([d2[0] * r, 0.33 + d2[1] * r, np.full(len(r), zc)]).astype(F)
+        bone, _, _ = model_skull.skull_fields(pts, JAW, True, rami=False)
+        inside = np.flatnonzero(bone < 0)
+        if not len(inside):
+            continue
+        edge = r[inside[-1]] - 0.07
+        out["crown"].append({"base": to_nif([d2[0] * edge, 0.33 + d2[1] * edge, zc]).tolist(),
+                             "out": [float(d2[0]), float(d2[1]), 0.0], "angle": float(np.degrees(ang))})
     for pts, r in HORNS:
         tip = pts[-1].copy()
         tip[2] += bend(tip[None].astype(F))[0]

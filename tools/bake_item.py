@@ -3,7 +3,9 @@
   blender -b --factory-startup --python tools/bake_item.py -- <config.json>
 
 config: {"hi": <model npz>, "out": <dir>, "target_tris": int, "symmetry": "X"|null, "size": 8192, "small": 4096,
-         "ao_distance": float, "cage": float, "boost": {label name: island scale}, "samples_ao": 128}
+         "ao_distance": float, "cage": float, "boost": {label name: island scale}, "samples_ao": 128,
+         "keep_labels": [label names whose outlines the decimation keeps],
+         "round_parts": [label names of small round parts rebuilt as clean spheres instead of decimated]}
 
 1. The high mesh (marching cubes, with a material label per vertex) is decimated to the game mesh; the vertices where
    glowing and non-glowing materials meet are kept (vertex group), so the two game shapes follow the label borders.
@@ -108,15 +110,81 @@ def load_npz_mesh(path):
     return vv, ff, lab
 
 
+def round_parts(v, f, lab, names, rings=12, segments=24):
+    """"round_parts": small round parts (the pupils) are left out of the decimation and rebuilt as clean spheres
+    (one per connected piece, the radius in each direction taken from the high mesh), so their outlines stay round.
+    Returns (faces without those parts, [(verts, faces) of the spheres])."""
+    own = np.isin(lab, [LABEL[n] for n in names])
+    part = own[f].all(1)
+    if not part.any():
+        return f, []
+    pf = f[part]
+    parent = {int(i): int(i) for i in np.unique(pf)}
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for a, b, c in pf:
+        parent[find(int(a))] = find(int(b))
+        parent[find(int(b))] = find(int(c))
+    groups = {}
+    for i in parent:
+        groups.setdefault(find(i), []).append(i)
+    spheres = []
+    for idx in groups.values():
+        pts = v[np.array(idx)]
+        centre = pts.mean(0)
+        rel_ = pts - centre
+        dist = np.linalg.norm(rel_, axis=1)
+        unit = rel_ / np.maximum(dist[:, None], 1e-9)
+        sv, sf = [], []
+        for i in range(rings + 1):
+            th = np.pi * i / rings
+            for j in range(segments if 0 < i < rings else 1):
+                ph = 2 * np.pi * j / segments
+                d = np.array([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th)])
+                near = np.argsort(-(unit @ d))[:12]
+                sv.append(centre + d * dist[near].mean())
+        # rows: 1 (pole), segments x (rings - 1), 1 (pole)
+        top, bottom = 0, len(sv) - 1
+        row = lambda i, j: 1 + (i - 1) * segments + (j % segments)  # noqa: E731
+        for j in range(segments):
+            sf.append((top, row(1, j + 1), row(1, j)))
+            sf.append((bottom, row(rings - 1, j), row(rings - 1, j + 1)))
+        for i in range(1, rings - 1):
+            for j in range(segments):
+                a, b, c, d2 = row(i, j), row(i, j + 1), row(i + 1, j + 1), row(i + 1, j)
+                sf += [(a, b, c), (a, c, d2)]
+        sv, sf = np.array(sv, np.float32), np.array(sf, np.int32)
+        # outward winding
+        if np.einsum("ij,ij->i", sv[sf[:, 0]] - centre, np.cross(sv[sf[:, 1]] - sv[sf[:, 0]],
+                                                                 sv[sf[:, 2]] - sv[sf[:, 0]])).sum() < 0:
+            sf = sf[:, ::-1].copy()
+        spheres.append((sv, sf))
+    return f[~part], spheres
+
+
+rebuilt = []
 if cfg.get("lo_source"):
     SV, SF, SL = load_npz_mesh(cfg["lo_source"])
     lo = make_mesh("LOW", SV, SF)
+elif cfg.get("round_parts"):
+    SV, SL = V, LAB
+    SF, rebuilt = round_parts(V, Fc, LAB, cfg["round_parts"])
+    lo = make_mesh("LOW", SV, SF)
+    log("round parts rebuilt:", len(rebuilt))
 else:
     SV, SF, SL = V, Fc, LAB
     lo = bpy.data.objects.new("LOW", hi.data.copy())
     scene.collection.objects.link(lo)
 is_glow = np.isin(SL, [LABEL[k] for k in GLOW])
 mixed = is_glow[SF].any(1) != is_glow[SF].all(1)
+# "keep_labels": the outlines of these materials are kept too (small parts that would fold: teeth, pupils)
+for name in cfg.get("keep_labels", []):
+    own = SL == LABEL[name]
+    mixed |= own[SF].any(1) != own[SF].all(1)
 keep = np.zeros(len(SV), bool)
 keep[SF[mixed].ravel()] = True
 grp = lo.vertex_groups.new(name="keep")
@@ -138,6 +206,8 @@ extras = []
 for path in cfg.get("lo_extra", []):
     ev, ef, _ = load_npz_mesh(path)
     extras.append(make_mesh("EXTRA", ev, ef))
+for sv, sf in rebuilt:
+    extras.append(make_mesh("ROUND", sv, sf))
 if extras:
     bpy.ops.object.select_all(action="DESELECT")
     for ob in extras:
@@ -172,9 +242,18 @@ bpy.ops.object.select_all(action="DESELECT")
 lo.select_set(True)
 bpy.context.view_layer.objects.active = lo
 bpy.ops.object.mode_set(mode="EDIT")
+# one projection per material: a smart projection island follows connected faces of similar normals, so surfaces
+# stacked in depth but joined by a blend (the shield's jaw in front of the fire panel) would land on the same texels;
+# split by material they cannot (the pack below lays every island out again)
+for lab_value in np.unique(face_lab):
+    bm_uv = bmesh.from_edit_mesh(lo.data)          # taken again each time: the operator may rebuild it
+    bm_uv.faces.ensure_lookup_table()
+    for f in bm_uv.faces:
+        f.select_set(bool(face_lab[f.index] == lab_value))
+    bmesh.update_edit_mesh(lo.data)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(cfg.get("angle", 62)), island_margin=0.0, area_weight=0.0,
+                             correct_aspect=True, scale_to_bounds=False)
 bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=math.radians(cfg.get("angle", 62)), island_margin=0.0, area_weight=0.0,
-                         correct_aspect=True, scale_to_bounds=False)
 bpy.ops.uv.select_all(action="SELECT")
 bpy.ops.uv.average_islands_scale()
 bpy.ops.object.mode_set(mode="OBJECT")
@@ -391,5 +470,24 @@ np.savez_compressed(os.path.join(OUT, "game.npz"), v=np.array(pos, np.float32), 
                     glow=np.array(tglow, bool))
 cover = float((label_img != 255).mean())
 log("game.npz", len(pos), "verts", len(tris), "tris; atlas coverage %.1f%%" % (100 * cover))
+# UV check: the baked position at each triangle's UV centroid must be that triangle's own centroid; a texel showing
+# another surface means two islands share texels (that triangle would wear the other surface's paint)
+_pos = np.load(os.path.join(OUT, "pos.npy")).astype(np.float32)
+_v, _uv, _t = np.array(pos, np.float32), np.array(uvs, np.float32), np.array(tris, np.int32)
+_c = _v[_t].mean(1)
+_u = _uv[_t].mean(1)
+_r = np.clip((_u[:, 1] * SMALL).astype(int), 0, SMALL - 1)
+_q = np.clip((_u[:, 0] * SMALL).astype(int), 0, SMALL - 1)
+_seen = _pos[_r, _q]
+_err = np.linalg.norm(_seen - _c, axis=1)
+_size = float(np.linalg.norm(_v.max(0) - _v.min(0)))
+_a = _uv[_t]
+_texels = 0.5 * np.abs((_a[:, 1, 0] - _a[:, 0, 0]) * (_a[:, 2, 1] - _a[:, 0, 1]) -
+                       (_a[:, 2, 0] - _a[:, 0, 0]) * (_a[:, 1, 1] - _a[:, 0, 1])) * SMALL * SMALL
+_empty = ~np.any(_seen != 0, axis=1)
+_judged = _texels > 4                   # slivers under a few texels: their centroid texel belongs to a neighbour
+_bad = _judged & ~_empty & (_err > max(0.3, 0.004 * _size))
+log("uv check: %d triangles show another surface, %d sit on unbaked texels (of %d judged, %d slivers skipped)" % (
+    int(_bad.sum()), int((_judged & _empty).sum()), int(_judged.sum()), int((~_judged).sum())))
 print("BAKE DONE")
 

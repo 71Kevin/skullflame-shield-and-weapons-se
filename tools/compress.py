@@ -103,7 +103,7 @@ def main():
                         shutil.copyfile(os.path.join(van, stem + "_g.dds"), os.path.join(pbr, stem + "_g.dds"))
                 print(label, item, "done", flush=True)
             fxo = os.path.join(van, "fx")
-            for name in ("flame", "embers", "glow"):
+            for name in ("flame", "blaze", "embers", "glow"):
                 texconv(os.path.join(a.fx, name + ".png"), fxo, name + ".dds", "BC7_UNORM")
             for v in VARIANTS:
                 texconv(os.path.join(a.fx, "grad_%s.png" % v), fxo, "grad_%s.dds" % v, "R8G8B8A8_UNORM")

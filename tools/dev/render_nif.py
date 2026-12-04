@@ -3,7 +3,8 @@ lighting shapes with the painted textures (PNG sources: diffuse, glow, environme
 shapes additive with the flame texture through the variant's palette, their vertex alpha and emissive multiple (one
 frame of the animation). Validates the effect geometry, UVs, vertex colours and texture paths offline.
   blender -b --factory-startup --python tools/dev/render_nif.py -- <nif> <tex work dir> <fx dir> <out.png>
-      [--views front,threequarter] [--size 900] [--res 2048] [--bg dark|light]"""
+      [--views front,threequarter] [--size 900] [--res 2048] [--bg dark|light] [--focus x,y,z --span s]
+--focus/--span: close-up on a point (NIF coordinates) showing s units across."""
 import math
 import os
 import sys
@@ -180,9 +181,14 @@ pts = np.vstack([np.array([v.co for v in ob.data.vertices]) for ob in objs])
 lo, hi = pts.min(0), pts.max(0)
 centre = Vector(((lo + hi) / 2).tolist())
 radius = float(np.linalg.norm(hi - lo)) / 2
+span = radius * 1.95
+if "--focus" in opts:
+    centre = Vector(to_bl([[float(x) for x in opts["--focus"].split(",")]])[0].tolist())
+    span = float(opts.get("--span", 20))
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 cam.data.type = "ORTHO"
-cam.data.ortho_scale = radius * 1.95
+cam.data.ortho_scale = span
+cam.data.clip_end = radius * 10
 scene.collection.objects.link(cam)
 scene.camera = cam
 ANGLES = {"front": (90, 0, 0), "threequarter": (82, 0, 32), "side": (90, 0, 90), "back": (90, 0, 180),

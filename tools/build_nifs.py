@@ -37,7 +37,7 @@ TEX = r"textures\Tinesh\Skullflame"
 CUBE = {"crimson": r"textures\cubemaps\ore_gold_e.dds", "emerald": r"textures\cubemaps\bronze_e.dds",
         "azure": r"textures\cubemaps\ore_silver_e.dds"}
 STEEL_CUBE = r"textures\cubemaps\ore_steel_e.dds"
-SPEC = {"crimson": (1.0, 0.84, 0.58), "emerald": (0.86, 0.92, 0.7), "azure": (0.88, 0.93, 1.0)}
+SPEC = {"crimson": (0.95, 0.84, 0.66), "emerald": (0.84, 0.88, 0.74), "azure": (0.9, 0.93, 0.98)}
 ITEMS = {
     "shield": dict(root="SkullflameShield", template=r"meshes\armor\daedric\daedricshield.nif", mass=12.0),
     "sword": dict(root="SkullflameSword", template=r"meshes\weapons\daedric\daedricsword.nif", mass=9.0),
@@ -98,7 +98,14 @@ def clean_mesh(V, N, T, TL, TG, min_tris=6):
     ln = np.linalg.norm(N, axis=1)
     N[ln < 1e-9] = (0.0, 0.0, 1.0)
     N /= np.linalg.norm(N, axis=1, keepdims=True)
-    print("NIF clean: dropped %d triangles, rebuilt %d normals" % (int((~keep).sum()), int(weak.sum())))
+    # triangles folded over by the decimation face away from their own (smooth) normals: the game would cull them
+    # (pin holes); wound the other way they render like the surface round them
+    fn = np.cross(V[T2[:, 1]] - V[T2[:, 0]], V[T2[:, 2]] - V[T2[:, 0]])
+    folded = np.einsum("ij,ij->i", fn, N[T2].sum(1)) < 0
+    T2 = T2.copy()
+    T2[folded] = T2[folded][:, ::-1]
+    print("NIF clean: dropped %d triangles, rebuilt %d normals, turned %d folded" % (int((~keep).sum()), int(weak.sum()),
+                                                                                    int(folded.sum())))
     return N, T2, TL[keep], TG[keep]
 
 
@@ -137,18 +144,19 @@ def lighting_shader(kind, variant):
         sh.Shader_Flags_1 &= ~ENV_FLAG
         sh.Shader_Flags_2 |= GLOW_MAP_FLAG
         sh.Emissive_Color[:] = (1.0, 1.0, 1.0, 1.0)
-        sh.Emissive_Mult = 1.7
+        sh.Emissive_Mult = 1.6
         sh.Glossiness = 40.0
-        sh.Spec_Str = 1.2
+        sh.Spec_Str = 1.0
     elif kind == "":
-        sh.Env_Map_Scale = 1.35
-        sh.Glossiness = 62.0
-        sh.Spec_Str = 1.7
+        # aged metal: reflections and highlights held back (a strong gold cubemap reads as yellow paint)
+        sh.Env_Map_Scale = 0.9
+        sh.Glossiness = 70.0
+        sh.Spec_Str = 1.15
         sh.Spec_Color[:] = SPEC[variant]
     else:
-        sh.Env_Map_Scale = 1.0
+        sh.Env_Map_Scale = 0.85
         sh.Glossiness = 48.0
-        sh.Spec_Str = 1.3
+        sh.Spec_Str = 1.1
         sh.Spec_Color[:] = (1.0, 1.0, 1.0)
     return sh
 
@@ -185,18 +193,51 @@ def scroll(speed, mult, flicker=True, u_speed=0.0):
 UP = np.array([0.0, 1.0, 0.0])
 
 
+def mirror_u(part, u_mid):
+    v, t, uv, n, c = part
+    uv = uv.copy()
+    uv[:, 0] = 2 * u_mid - uv[:, 0]
+    return v, t, uv, n, c
+
+
 def eye_flames(scale_len, scale_w, up=UP, alpha=0.9, start=1.9):
     """Flames out of each eye socket: they start at the socket's opening (start x radius along its axis from the
-    anchor deep in the socket), leave forwards and bend upwards."""
+    anchor deep in the socket), or at the pupil where the skull has one, leave forwards and bend upwards. The two
+    eyes are mirror images with the same phase (their flames flicker together), so neither eye looks off to a side."""
     outer, core, halos = [], [], []
     for s in A.get("sockets", []):
         c, ax, r = np.array(s["centre"]), np.array(s["axis"]), s["radius"]
-        base = c + ax * start * r
-        outer.append(fx.flame_cards(base, ax, up, scale_len * r, scale_w * r, alpha=alpha, u0=0.0))
-        core.append(fx.flame_cards(base, ax, up, 0.62 * scale_len * r, 0.55 * scale_w * r, alpha=1.0, u0=0.37,
-                                   v_repeat=1.4))
-        halos.append(fx.halo(c + ax * (start + 0.25) * r, ax, 1.6 * r, alpha=0.85))
+        if "eye" in s:
+            base = np.array(s["eye"]) + ax * 0.5 * s["eye_radius"]
+            halo_at, halo_r, halo_a = np.array(s["eye"]) + ax * 1.2 * s["eye_radius"], 1.9 * s["eye_radius"], 0.6
+        else:
+            base = c + ax * start * r
+            halo_at, halo_r, halo_a = c + ax * (start + 0.25) * r, 1.6 * r, 0.85
+        parts = [fx.flame_cards(base, ax, up, scale_len * r, scale_w * r, alpha=alpha, u0=0.0),
+                 fx.flame_cards(base, ax, up, 0.62 * scale_len * r, 0.55 * scale_w * r, alpha=1.0, u0=0.37,
+                                v_repeat=1.4)]
+        if c[0] > 0:
+            parts = [mirror_u(parts[0], 0.5), mirror_u(parts[1], 0.87)]
+        outer.append(parts[0])
+        core.append(parts[1])
+        halos.append(fx.halo(halo_at, ax, halo_r, alpha=halo_a))
     return outer, core, halos
+
+
+def crown_flames(scale, alpha):
+    """Shield: a crown of fire rising from behind the skull (roots hidden by the head), tallest over the top, leaning
+    out at the temples; their tips lick past the top of the frame."""
+    parts = []
+    for i, cr in enumerate(A.get("crown", [])):
+        ang = np.radians(cr["angle"])
+        base = np.array(cr["base"]) + [0.0, 0.0, 0.6]
+        out = np.array(cr["out"])
+        length = (11.0 + 7.5 * np.cos(ang) ** 2 + 2.0 * ((i * 5) % 3) / 2) * scale
+        width = (7.5 + 2.0 * np.cos(ang)) * scale
+        direction = UP + out * 0.45 + [0.0, 0.0, -0.15]
+        parts.append(fx.flame_cards(base, direction, UP, length, width, cards=3, alpha=alpha, u0=0.29 * i,
+                                    roll=0.7 * i, bend=0.75, v_repeat=0.7, u_span=0.2))
+    return parts
 
 
 def effects(variant, first_person=False):
@@ -204,38 +245,45 @@ def effects(variant, first_person=False):
     parts = []
     k = 0.65 if first_person else 1.0
     if ITEM == "shield":
-        outer, core, halos = eye_flames(2.6 * k, 1.25, up=UP)
-        parts.append(("FireEyes", fx.merge(outer), flame_settings(2.6), fx_tex(variant), scroll(1.6, 2.6)))
-        parts.append(("FireEyesCore", fx.merge(core), flame_settings(3.0), fx_tex(variant), scroll(1.1, 3.0)))
-        parts.append(("FireEyesHalo", fx.merge(halos), flame_settings(1.4, 2.0) | dict(textureClampMode=0),
-                      fx_tex(variant, "glow"), [(EMISSIVE_MULTIPLE, [(t, 1.4 * f) for t, f in FLICKER])]))
+        # eyes: a short flame licking up out of each pupil and a soft glow round it (the ember carries the look)
+        outer, core, halos = eye_flames(1.7 * k, 0.95, up=UP)
+        parts.append(("FireEyes", fx.merge(outer), flame_settings(2.0), fx_tex(variant), scroll(1.6, 2.0)))
+        parts.append(("FireEyesCore", fx.merge(core), flame_settings(2.2), fx_tex(variant), scroll(1.1, 2.2)))
+        parts.append(("FireEyesHalo", fx.merge(halos), flame_settings(1.1, 2.0) | dict(textureClampMode=0),
+                      fx_tex(variant, "glow"), [(EMISSIVE_MULTIPLE, [(t, 1.1 * f) for t, f in FLICKER])]))
         # fire sheet over the panel, flowing upwards
         cav = (TL == LABEL["cavity"]) & TG & (N[T].mean(1)[:, 2] < -0.3)
         if cav.any():
             sheet = fx.overlay(V, T, N, cav, 0.14, lambda p: np.column_stack([p[:, 0] * 0.045 + 0.5, -p[:, 1] * 0.03]),
-                               lambda p: np.clip(0.45 - p[:, 1] * 0.006, 0.2, 0.65) * (0.7 if first_person else 1.0))
-            parts.append(("FirePanel", sheet, flame_settings(1.6, 1.5), fx_tex(variant), scroll(2.4, 1.6, u_speed=0.0)))
+                               lambda p: np.clip(0.52 - p[:, 1] * 0.006, 0.25, 0.75) * (0.7 if first_person else 1.0))
+            parts.append(("FirePanel", sheet, flame_settings(1.9, 1.5), fx_tex(variant), scroll(2.4, 1.9, u_speed=0.0)))
+        # the crown of fire rising from behind the skull, over the top of the frame
+        crown = crown_flames(0.45 if first_person else 1.0, 0.6 if first_person else 0.95)
+        if crown:
+            parts.append(("FireBlaze", fx.merge(crown), flame_settings(2.6, 2.0), fx_tex(variant, "blaze"),
+                          scroll(1.4, 2.6)))
         # tongues of fire rising along the inside of the frame
         inner = np.array(A["panel"]["inner"])
         bx, by = A["panel"]["bend"]
         wisps = []
-        picks = [p for p in inner if -24.0 < p[1] < 12.0]
-        picks = picks[::max(1, len(picks) // 8)]
+        picks = [p for p in inner if -26.0 < p[1] < 14.0]
+        picks = picks[::max(1, len(picks) // 12)]
         for i, p in enumerate(picks):
             inward = -np.sign(p[0]) if abs(p[0]) > 1 else 0.0
             base = np.array([p[0] + inward * 3.0, p[1], A["panel"]["z"] - 1.4])
             base[2] += bx * base[0] ** 2 + by * base[1] ** 2
-            length = (12.0 + 3.0 * ((i * 7) % 3) / 2) * (0.6 if first_person else 1.0)
-            wisps.append(fx.flame_cards(base, [inward * 0.2, 1.0, -0.5], UP, length, 4.8, alpha=0.9,
-                                        u0=0.13 * i, roll=0.4 * i))
-        parts.append(("FireWisps", fx.merge(wisps), flame_settings(2.3), fx_tex(variant), scroll(1.8, 2.3)))
+            length = (14.0 + 4.0 * ((i * 7) % 3) / 2) * (0.6 if first_person else 1.0)
+            wisps.append(fx.flame_cards(base, [inward * 0.2, 1.0, -0.5], UP, length, 6.5, alpha=0.9,
+                                        u0=0.13 * i, roll=0.4 * i, v_repeat=0.8, u_span=0.26))
+        parts.append(("FireWisps", fx.merge(wisps), flame_settings(2.3), fx_tex(variant, "blaze"), scroll(1.8, 2.3)))
         gem = np.array(A["gem"])
-        parts.append(("FireGemHalo", fx.halo(gem + [0, 0, -0.6], [0, 0, -1], 3.6, alpha=0.7),
-                      flame_settings(1.2, 1.0) | dict(textureClampMode=0), fx_tex(variant, "glow"),
-                      [(EMISSIVE_MULTIPLE, [(t, 1.2 * f) for t, f in FLICKER])]))
+        parts.append(("FireGemHalo", fx.halo(gem + [0, 0, -0.6], [0, 0, -1], 3.2, alpha=0.6),
+                      flame_settings(1.1, 1.0) | dict(textureClampMode=0), fx_tex(variant, "glow"),
+                      [(EMISSIVE_MULTIPLE, [(t, 1.1 * f) for t, f in FLICKER])]))
         if not first_person:
-            emb = [fx.flame_cards([x, 12.0, -14.0], [0, 1, -0.1], UP, 22.0, 9.0, cards=2, alpha=0.55, u0=0.2 * j,
-                                  bend=0.2) for j, x in enumerate((-6.0, 6.0))]
+            emb = [fx.flame_cards([x, y, -14.0], [0, 1, -0.1], UP, 24.0, 9.0, cards=2, alpha=0.6, u0=0.2 * j,
+                                  bend=0.2) for j, (x, y) in enumerate(((-6.0, 12.0), (6.0, 12.0), (-11.0, 2.0),
+                                                                         (11.0, 2.0)))]
             parts.append(("FireEmbers", fx.merge(emb), flame_settings(2.0), fx_tex(variant, "embers"),
                           scroll(2.2, 2.0, flicker=False)))
     elif ITEM in ("sword", "axe"):
