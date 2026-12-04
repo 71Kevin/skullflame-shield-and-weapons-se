@@ -1,4 +1,4 @@
-﻿"""Game mesh of a blade, built directly from the blade's outline and thickness profile (the same ones the signed
+"""Game mesh of a blade, built directly from the blade's outline and thickness profile (the same ones the signed
 distance model uses), instead of decimating marching cubes: thin edges stay clean and never fold through the other face.
 
   python tools/blade_lowpoly.py <sword|axe> <out.npz> [--step 0.45]
@@ -13,7 +13,6 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import mk_geom  # noqa: E402
 import fxgeom  # noqa: E402
 import model_weapons as mw  # noqa: E402
 

@@ -4,6 +4,8 @@
 
 .DESCRIPTION
     Stages (all by default, in this order; -Stages picks a subset):
+      refs      the base game's Daedric shield, sword, war axe and mace meshes (templates for the attach node, the
+                inventory marker and the collision settings), read from the game's BSA archives (cache\refs\)
       models    signed-distance-field models -> high-resolution meshes (cache\<item>_hi.npz, anchors)
       bake      Blender: decimated game mesh, UVs, GPU bakes (cache\<item>\)
       textures  painted 8192 px texture sources for the three variants (cache\tex\<item>\)
@@ -22,7 +24,7 @@
 #>
 param(
     [string] $Version = "1.0",
-    [string[]] $Stages = @("models", "bake", "textures", "fx", "nifs", "script", "plugin", "compress", "package"),
+    [string[]] $Stages = @("refs", "models", "bake", "textures", "fx", "nifs", "script", "plugin", "compress", "package"),
     [string[]] $Items = @("shield", "sword", "axe", "mace"),
     [string] $Blender = "C:\Modding\_tools\blender\blender-4.5.10-windows-x64\blender.exe",
     [string] $SevenZip = "C:\Modding\_tools\7z\7z.exe",
@@ -46,6 +48,17 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"
 function Step($name) { Write-Host "`n=== $name" -ForegroundColor Cyan }
 function Check($what) { if ($LASTEXITCODE) { throw "$what failed (exit $LASTEXITCODE)" } }
 New-Item -ItemType Directory -Force $cache, $data | Out-Null
+$gameData = Split-Path $SkyrimEsm
+
+if ($Stages -contains "refs") {
+    Step "refs"
+    $refs = Join-Path $cache "refs"
+    python "$here\tools\lib\bsa_get.py" "$gameData\Skyrim - Meshes0.bsa" $refs "meshes\armor\daedric\daedricshield.nif"
+    Check "refs (Meshes0)"
+    python "$here\tools\lib\bsa_get.py" "$gameData\Skyrim - Meshes1.bsa" $refs "meshes\weapons\daedric\daedricsword.nif" `
+        "meshes\weapons\daedric\daedricwaraxe.nif" "meshes\weapons\daedric\daedricmace.nif"
+    Check "refs (Meshes1)"
+}
 
 if ($Stages -contains "models") {
     Step "models"
@@ -57,7 +70,7 @@ if ($Stages -contains "models") {
             # the game mesh: the body without its blade (decimated) + the blade built from its outline
             python "$here\tools\model_weapons.py" $it "$cache\${it}_body_hi.npz" "$cache\${it}_body_anchors.json" --step 0.045 --exclude steel,rune
             Check "body $it"
-            python "$here\tools\blade_lowpoly.py" $it "$cache\${it}_blade_lo.npz" --step $(if ($it -eq "sword") { 0.55 } else { 0.5 })
+            python "$here\tools\blade_lowpoly.py" $it "$cache\${it}_blade_lo.npz" --step $(if ($it -eq "sword") { 0.75 } else { 0.65 })
             Check "blade $it"
         }
     }
@@ -93,6 +106,11 @@ if ($Stages -contains "script") {
     Step "script"
     $compiler = Join-Path $Game "Papyrus Compiler\PapyrusCompiler.exe"
     New-Item -ItemType Directory -Force "$data\Scripts", "$data\Source\Scripts" | Out-Null
+    if (-not (Test-Path "$PapyrusSources\Actor.psc")) {
+        # the base game's script sources ship zipped with the Creation Kit (Data\Scripts.zip)
+        & $SevenZip x -y "-o$(Split-Path (Split-Path $PapyrusSources))" (Join-Path $Game "Data\Scripts.zip") | Out-Null
+        Check "Scripts.zip"
+    }
     & $compiler "$here\scripts\SkullflameWardScript.psc" -f="$PapyrusSources\TESV_Papyrus_Flags.flg" -i="$here\scripts;$PapyrusSources" -o="$data\Scripts" -op -q
     Check "Papyrus"
     python "$here\tools\lib\pex_anonymize.py" "$data\Scripts\SkullflameWardScript.pex"
