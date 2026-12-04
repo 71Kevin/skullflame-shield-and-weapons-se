@@ -1,0 +1,8 @@
+cache/
+out/
+dist/
+plugin/bin/
+plugin/obj/
+__pycache__/
+*.pyc
+ESTADO.md

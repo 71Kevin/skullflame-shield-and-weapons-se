@@ -1,0 +1,20 @@
+{
+ "hi": "cache/shield_hi.npz",
+ "out": "cache/shield",
+ "target_tris": 48000,
+ "symmetry": "X",
+ "size": 8192,
+ "small": 4096,
+ "ao_distance": 6.0,
+ "cage": 0.35,
+ "group_factor": 0.1,
+ "boost": {
+  "bone": 1.35,
+  "teeth": 1.35,
+  "socket": 1.2,
+  "gem": 1.6,
+  "wood": 0.75,
+  "leather": 0.85
+ },
+ "samples_ao": 128
+}

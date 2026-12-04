@@ -1,0 +1,150 @@
+<#
+.SYNOPSIS
+    Builds Tinesh's Skullflame Arsenal (Skyrim SE/AE): models, bakes, textures, meshes, script, plugins, packages.
+
+.DESCRIPTION
+    Stages (all by default, in this order; -Stages picks a subset):
+      models    signed-distance-field models -> high-resolution meshes (cache\<item>_hi.npz, anchors)
+      bake      Blender: decimated game mesh, UVs, GPU bakes (cache\<item>\)
+      textures  painted 8192 px texture sources for the three variants (cache\tex\<item>\)
+      fx        effect textures: flame tile, embers, glow, palettes (cache\fx\)
+      nifs      Blender + PyNifly: the item NIFs (out\data\meshes\Tinesh\Skullflame\)
+      script    Papyrus: SkullflameWardScript.pex (header without user/computer names)
+      plugin    Mutagen: "[Tinesh] Skullflame Arsenal.esp" + the UBE patch
+      compress  BC7/BC1 DDS sets 8K, 4K and 2K (out\textures\<set>\)
+      package   dist\Skullflame Arsenal SE (<set>) - <version>.7z per set, and the UBE patch archive
+    -Install copies the -InstallSet build into the Mod Organizer 2 mod folder (MO2 must be closed).
+
+.EXAMPLE
+    .\build.ps1                                   # everything
+    .\build.ps1 -Stages nifs,plugin,package       # after a change in the effects or the records
+    .\build.ps1 -Stages package -Install          # install the 8K build
+#>
+param(
+    [string] $Version = "1.0",
+    [string[]] $Stages = @("models", "bake", "textures", "fx", "nifs", "script", "plugin", "compress", "package"),
+    [string[]] $Items = @("shield", "sword", "axe", "mace"),
+    [string] $Blender = "C:\Modding\_tools\blender\blender-4.5.10-windows-x64\blender.exe",
+    [string] $SevenZip = "C:\Modding\_tools\7z\7z.exe",
+    [string] $DotNet = "C:\Modding\_tools\dotnet\dotnet.exe",
+    [string] $Game = "C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition",
+    [string] $SkyrimEsm = "C:\Modding\TrueNorth\Stock Game\Data\Skyrim.esm",
+    [string] $UbeEsp = "C:\Modding\TrueNorth\mods\[NoDelete] UBE 2.0 - Ultimate Body Enhancer\UBE_AllRace.esp",
+    [string] $PapyrusSources = "C:\Modding\_staging\papyrus_vanilla\Source\Scripts",
+    [string] $ModFolder = "C:\Modding\TrueNorth\mods\[NoDelete] Tinesh - Skullflame Arsenal",
+    [ValidateSet("8K", "4K", "2K")] [string] $InstallSet = "8K",
+    [switch] $Install
+)
+$ErrorActionPreference = "Continue"     # native tools write progress to stderr
+$here = $PSScriptRoot
+$cache = Join-Path $here "cache"
+$out = Join-Path $here "out"
+$data = Join-Path $out "data"
+$dist = Join-Path $here "dist"
+$env:DOTNET_ROOT = Split-Path $DotNet
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+function Step($name) { Write-Host "`n=== $name" -ForegroundColor Cyan }
+function Check($what) { if ($LASTEXITCODE) { throw "$what failed (exit $LASTEXITCODE)" } }
+New-Item -ItemType Directory -Force $cache, $data | Out-Null
+
+if ($Stages -contains "models") {
+    Step "models"
+    foreach ($it in $Items) {
+        if ($it -eq "shield") { python "$here\tools\model_shield.py" "$cache\shield_hi.npz" "$cache\shield_anchors.json" --step 0.085 }
+        else { python "$here\tools\model_weapons.py" $it "$cache\${it}_hi.npz" "$cache\${it}_anchors.json" --step 0.045 }
+        Check "model $it"
+        if ($it -in @("sword", "axe")) {
+            # the game mesh: the body without its blade (decimated) + the blade built from its outline
+            python "$here\tools\model_weapons.py" $it "$cache\${it}_body_hi.npz" "$cache\${it}_body_anchors.json" --step 0.045 --exclude steel,rune
+            Check "body $it"
+            python "$here\tools\blade_lowpoly.py" $it "$cache\${it}_blade_lo.npz" --step $(if ($it -eq "sword") { 0.55 } else { 0.5 })
+            Check "blade $it"
+        }
+    }
+}
+if ($Stages -contains "bake") {
+    Step "bake"
+    foreach ($it in $Items) {
+        & $Blender -b --factory-startup --python "$here\tools\bake_item.py" -- "$here\config\bake_$it.json" | Select-String "BAKE"
+        if (-not (Test-Path "$cache\$it\game.npz")) { throw "bake $it failed" }
+    }
+}
+if ($Stages -contains "textures") {
+    Step "textures"
+    foreach ($it in $Items) {
+        python "$here\tools\make_textures.py" $it "$cache\$it" "$cache\${it}_anchors.json" "$cache\tex\$it" --hi "$cache\${it}_hi.npz"
+        Check "textures $it"
+    }
+}
+if ($Stages -contains "fx") {
+    Step "fx"
+    python "$here\tools\make_fx.py" "$cache\fx"; Check "fx"
+}
+if ($Stages -contains "nifs") {
+    Step "nifs"
+    $meshes = Join-Path $data "meshes\Tinesh\Skullflame"
+    New-Item -ItemType Directory -Force $meshes, "$cache\reports" | Out-Null
+    foreach ($it in $Items) {
+        & $Blender -b --factory-startup --python "$here\tools\build_nifs.py" -- $it "$cache\$it\game.npz" "$cache\${it}_anchors.json" "$cache\refs" $meshes "$cache\reports\$it.json" | Select-String "NIF"
+        if (-not (Test-Path "$cache\reports\$it.json")) { throw "nifs $it failed" }
+    }
+}
+if ($Stages -contains "script") {
+    Step "script"
+    $compiler = Join-Path $Game "Papyrus Compiler\PapyrusCompiler.exe"
+    New-Item -ItemType Directory -Force "$data\Scripts", "$data\Source\Scripts" | Out-Null
+    & $compiler "$here\scripts\SkullflameWardScript.psc" -f="$PapyrusSources\TESV_Papyrus_Flags.flg" -i="$here\scripts;$PapyrusSources" -o="$data\Scripts" -op -q
+    Check "Papyrus"
+    python "$here\tools\lib\pex_anonymize.py" "$data\Scripts\SkullflameWardScript.pex"
+    Copy-Item "$here\scripts\SkullflameWardScript.psc" "$data\Source\Scripts\" -Force
+}
+if ($Stages -contains "plugin") {
+    Step "plugin"
+    & $DotNet run -c Release --project "$here\plugin" -- $SkyrimEsm $UbeEsp "$out\plugins" "$cache\reports" $Version
+    Check "plugin"
+}
+if ($Stages -contains "compress") {
+    Step "compress"
+    python "$here\tools\compress.py" "$cache\tex" "$cache\fx" "$out\textures" --sets "8K,4K,2K" --items ($Items -join ","); Check "compress"
+}
+if ($Stages -contains "package") {
+    Step "package"
+    New-Item -ItemType Directory -Force $dist | Out-Null
+    foreach ($set in "8K", "4K", "2K") {
+        $stage = Join-Path $out "package\$set"
+        if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+        New-Item -ItemType Directory -Force $stage | Out-Null
+        Copy-Item -Recurse "$data\*" $stage
+        Copy-Item -Recurse "$out\textures\$set\textures" $stage
+        Copy-Item -LiteralPath "$out\plugins\[Tinesh] Skullflame Arsenal.esp" -Destination $stage
+        if (-not (Test-Path -LiteralPath "$stage\[Tinesh] Skullflame Arsenal.esp")) { throw "plugin missing from the $set package" }
+        $pkg = Join-Path $dist "Skullflame Arsenal SE ($set) - $Version.7z"
+        if (Test-Path -LiteralPath $pkg) { Remove-Item -LiteralPath $pkg }
+        & $SevenZip a -t7z -mx=9 $pkg "$stage\*" | Out-Null; Check "7z $set"
+        "{0}  {1:N1} MB" -f $pkg, ((Get-Item -LiteralPath $pkg).Length / 1MB)
+    }
+    $ube = Join-Path $out "package\UBE"
+    if (Test-Path $ube) { Remove-Item -Recurse -Force $ube }
+    New-Item -ItemType Directory -Force $ube | Out-Null
+    Copy-Item -LiteralPath "$out\plugins\[Tinesh] Skullflame Arsenal UBE patch.esp" -Destination $ube
+    if (-not (Test-Path -LiteralPath "$ube\[Tinesh] Skullflame Arsenal UBE patch.esp")) { throw "UBE patch missing from its package" }
+    $pkg = Join-Path $dist "Skullflame Arsenal SE - UBE patch - $Version.7z"
+    if (Test-Path -LiteralPath $pkg) { Remove-Item -LiteralPath $pkg }
+    & $SevenZip a -t7z -mx=9 $pkg "$ube\*" | Out-Null; Check "7z UBE"
+}
+if ($Install) {
+    Step "install $InstallSet"
+    if (Get-Process ModOrganizer -ErrorAction SilentlyContinue) { throw "Close Mod Organizer 2 before installing." }
+    $stage = Join-Path $out "package\$InstallSet"
+    if (-not (Test-Path $stage)) { throw "Run the package stage first." }
+    New-Item -ItemType Directory -Force -Path $ModFolder | Out-Null
+    Get-ChildItem -LiteralPath $ModFolder | Where-Object { $_.Name -ne "meta.ini" } | Remove-Item -Recurse -Force
+    Get-ChildItem -LiteralPath $stage | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $ModFolder -Recurse -Force }
+    Copy-Item -LiteralPath "$out\plugins\[Tinesh] Skullflame Arsenal UBE patch.esp" -Destination $ModFolder -Force
+    $meta = Join-Path $ModFolder "meta.ini"
+    if (-not (Test-Path -LiteralPath $meta)) {
+        [IO.File]::WriteAllText($meta, "[General]`r`ngameName=SkyrimSE`r`nmodid=0`r`nversion=$Version`r`ncategory=`"`"`r`ncomments=Skullflame Arsenal $Version ($InstallSet)`r`n[installedFiles]`r`nsize=0`r`n",
+            (New-Object Text.UTF8Encoding $false))
+    }
+    Write-Host "Installed $InstallSet to $ModFolder"
+}
