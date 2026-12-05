@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fomod>
+  <Name>Tinesh's Skullflame Shield and Weapons</Name>
+  <Author>Tinesh</Author>
+  <Version MachineVersion="1.0">1.0</Version>
+  <Description>An original reimagining of the Skullflame Shield from World of Warcraft, with a sword, a war axe and a mace in the same style. Twelve items in crimson, emerald and azure fire.</Description>
+  <Groups>
+    <element>Weapons</element>
+    <element>Armour</element>
+  </Groups>
+</fomod>

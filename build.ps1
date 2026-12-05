@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Builds Tinesh's Skullflame Arsenal (Skyrim SE/AE): models, bakes, textures, meshes, script, plugins, packages.
+    Builds Tinesh's Skullflame Shield and Weapons (Skyrim SE/AE): models, bakes, textures, meshes, script, plugins and
+    the release archive.
 
 .DESCRIPTION
     Stages (all by default, in this order; -Stages picks a subset):
@@ -15,7 +16,9 @@
       plugin    Mutagen: "[Tinesh] Skullflame Arsenal.esp" + the UBE patch, and the Keyword Item Distributor file
                 that keeps Vibrant Weapons' flames off the weapons ("[Tinesh] Skullflame Arsenal_KID.ini")
       compress  BC7/BC1 DDS sets 8K, 4K and 2K (out\textures\<set>\)
-      package   dist\Skullflame Arsenal SE (<set>) - <version>.7z per set, and the UBE patch archive
+      package   out\package\<set>\ (the Data folder of each texture set) and the release archive
+                dist\Skullflame Shield and Weapons - <version>.7z: a FOMOD installer with the shared files, the 8K,
+                4K and 2K texture sets and the optional UBE patch (fomod\)
     -Install copies the -InstallSet build into the Mod Organizer 2 mod folder (MO2 must be closed).
 
 .EXAMPLE
@@ -129,29 +132,44 @@ if ($Stages -contains "compress") {
 if ($Stages -contains "package") {
     Step "package"
     New-Item -ItemType Directory -Force $dist | Out-Null
+    $shared = "[Tinesh] Skullflame Arsenal.esp", "[Tinesh] Skullflame Arsenal_KID.ini"
+    $ubePatch = "[Tinesh] Skullflame Arsenal UBE patch.esp"
+    # one Data folder per texture set: what a mod manager installs (check_package.py and -Install read these)
     foreach ($set in "8K", "4K", "2K") {
         $stage = Join-Path $out "package\$set"
         if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
         New-Item -ItemType Directory -Force $stage | Out-Null
         Copy-Item -Recurse "$data\*" $stage
         Copy-Item -Recurse "$out\textures\$set\textures" $stage
-        foreach ($f in "[Tinesh] Skullflame Arsenal.esp", "[Tinesh] Skullflame Arsenal_KID.ini") {
+        foreach ($f in $shared) {
             Copy-Item -LiteralPath "$out\plugins\$f" -Destination $stage
             if (-not (Test-Path -LiteralPath "$stage\$f")) { throw "$f missing from the $set package" }
         }
-        $pkg = Join-Path $dist "Skullflame Arsenal SE ($set) - $Version.7z"
-        if (Test-Path -LiteralPath $pkg) { Remove-Item -LiteralPath $pkg }
-        & $SevenZip a -t7z -mx=9 $pkg "$stage\*" | Out-Null; Check "7z $set"
-        "{0}  {1:N1} MB" -f $pkg, ((Get-Item -LiteralPath $pkg).Length / 1MB)
     }
-    $ube = Join-Path $out "package\UBE"
-    if (Test-Path $ube) { Remove-Item -Recurse -Force $ube }
+    # the release archive: a FOMOD installer with the shared files, the three texture sets and the UBE patch
+    $fomod = Join-Path $out "package\fomod"
+    if (Test-Path $fomod) { Remove-Item -Recurse -Force $fomod }
+    $core = Join-Path $fomod "00 Core"
+    New-Item -ItemType Directory -Force $core | Out-Null
+    Copy-Item -Recurse "$data\*" $core
+    foreach ($f in $shared) { Copy-Item -LiteralPath "$out\plugins\$f" -Destination $core }
+    foreach ($set in "8K", "4K", "2K") {
+        $t = Join-Path $fomod "01 Textures $set"
+        New-Item -ItemType Directory -Force $t | Out-Null
+        Copy-Item -Recurse "$out\textures\$set\textures" $t
+    }
+    $ube = Join-Path $fomod "02 UBE Patch"
     New-Item -ItemType Directory -Force $ube | Out-Null
-    Copy-Item -LiteralPath "$out\plugins\[Tinesh] Skullflame Arsenal UBE patch.esp" -Destination $ube
-    if (-not (Test-Path -LiteralPath "$ube\[Tinesh] Skullflame Arsenal UBE patch.esp")) { throw "UBE patch missing from its package" }
-    $pkg = Join-Path $dist "Skullflame Arsenal SE - UBE patch - $Version.7z"
+    Copy-Item -LiteralPath "$out\plugins\$ubePatch" -Destination $ube
+    if (-not (Test-Path -LiteralPath "$ube\$ubePatch")) { throw "UBE patch missing from the package" }
+    Copy-Item -Recurse "$here\fomod" $fomod
+    $info = Join-Path $fomod "fomod\info.xml"
+    $xml = [IO.File]::ReadAllText($info) -replace '<Version MachineVersion="[^"]*">[^<]*</Version>', "<Version MachineVersion=`"$Version`">$Version</Version>"
+    [IO.File]::WriteAllText($info, $xml, (New-Object Text.UTF8Encoding $false))
+    $pkg = Join-Path $dist "Skullflame Shield and Weapons - $Version.7z"
     if (Test-Path -LiteralPath $pkg) { Remove-Item -LiteralPath $pkg }
-    & $SevenZip a -t7z -mx=9 $pkg "$ube\*" | Out-Null; Check "7z UBE"
+    & $SevenZip a -t7z -mx=9 $pkg "$fomod\*" | Out-Null; Check "7z"
+    "{0}  {1:N1} MB" -f $pkg, ((Get-Item -LiteralPath $pkg).Length / 1MB)
 }
 if ($Install) {
     Step "install $InstallSet"

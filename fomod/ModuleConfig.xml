@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+  <moduleName>Tinesh's Skullflame Shield and Weapons</moduleName>
+  <moduleImage path="fomod\images\skullflame.jpg" />
+  <requiredInstallFiles>
+    <folder source="00 Core" destination="" />
+  </requiredInstallFiles>
+  <installSteps order="Explicit">
+    <installStep name="Textures">
+      <optionalFileGroups order="Explicit">
+        <group name="Texture size" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="4K">
+              <description>4096 px diffuse and normal maps, 2048 px masks. The plugin, meshes and script are the same in every option; only the texture size changes.</description>
+              <image path="fomod\images\skullflame.jpg" />
+              <files>
+                <folder source="01 Textures 4K" destination="" />
+              </files>
+              <typeDescriptor>
+                <type name="Recommended" />
+              </typeDescriptor>
+            </plugin>
+            <plugin name="8K">
+              <description>8192 px diffuse and normal maps, 4096 px masks. For high-end graphics cards (about 1.7 GB of textures).</description>
+              <image path="fomod\images\skullflame.jpg" />
+              <files>
+                <folder source="01 Textures 8K" destination="" />
+              </files>
+              <typeDescriptor>
+                <type name="Optional" />
+              </typeDescriptor>
+            </plugin>
+            <plugin name="2K">
+              <description>2048 px diffuse and normal maps, 1024 px masks. For low video memory.</description>
+              <image path="fomod\images\skullflame.jpg" />
+              <files>
+                <folder source="01 Textures 2K" destination="" />
+              </files>
+              <typeDescriptor>
+                <type name="Optional" />
+              </typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
+    <installStep name="Patches">
+      <optionalFileGroups order="Explicit">
+        <group name="UBE 2.0" type="SelectAny">
+          <plugins order="Explicit">
+            <plugin name="UBE 2.0 patch">
+              <description>Shows the shields on characters of the UBE 2.0 races. Requires UBE 2.0 (UBE_AllRace.esp); load "[Tinesh] Skullflame Arsenal UBE patch.esp" after the main plugin. Not available when UBE_AllRace.esp is missing.</description>
+              <files>
+                <folder source="02 UBE Patch" destination="" />
+              </files>
+              <typeDescriptor>
+                <dependencyType>
+                  <defaultType name="NotUsable" />
+                  <patterns>
+                    <pattern>
+                      <dependencies operator="And">
+                        <fileDependency file="UBE_AllRace.esp" state="Active" />
+                      </dependencies>
+                      <type name="Recommended" />
+                    </pattern>
+                    <pattern>
+                      <dependencies operator="And">
+                        <fileDependency file="UBE_AllRace.esp" state="Inactive" />
+                      </dependencies>
+                      <type name="Optional" />
+                    </pattern>
+                  </patterns>
+                </dependencyType>
+              </typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
+  </installSteps>
+</config>
