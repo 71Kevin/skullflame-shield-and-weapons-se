@@ -17,7 +17,7 @@ conversion or an extraction of World of Warcraft files.
 
 ## Variants
 
-Each item comes in three fires, twelve items in all. The flawed gem in the recipe chooses the variant.
+Each item comes in three fires, twelve items in all. The gem in the recipe chooses the variant.
 
 | Variant | Metal | Gem | Fire |
 |---|---|---|---|
@@ -33,7 +33,8 @@ Each item comes in three fires, twelve items in all. The flawed gem in the recip
   the variant's colour, like the enchantment shimmer, burning targets and the shield's burst.
 - **Enchantments that never run out**: no charge, no soul gems. The shield's burst never hurts the player, followers
   or actors that are not hostile.
-- **Any forge, no perk**: 2 Steel Ingots, 1 Leather Strips, 1 Bone Meal and a flawed gem. Tempering: 1 Steel Ingot.
+- **Any forge, no perk**: 2 Steel Ingots, 1 Leather Strips, 1 Bone Meal and a Ruby, Emerald or Sapphire (not the
+  flawless ones). Tempering: 1 Steel Ingot.
 - **First-person shield models**, inventory previews and collision for dropped items.
 - **2K, 4K or 8K textures**, chosen in the installer.
 - **ESL-flagged plugin** with new records only; the only master is `Skyrim.esm`. Optional UBE 2.0 patch.
