@@ -1,16 +1,17 @@
-# Tinesh's Skullflame Arsenal (Nexus Mods page draft)
+# Tinesh's Skullflame Shield and Weapons (Nexus Mods page draft)
 
-**Summary (short description):** The Skullflame Shield from World of Warcraft, reimagined for Skyrim, with a matching
-sword, war axe and mace. Twelve items in crimson, emerald and azure fire, animated flames, enchantments that never run
-out, crafted at any forge without perks. 8K/4K/2K.
+**Summary (short description):** An original reimagining of World of Warcraft's Skullflame Shield for Skyrim, with a
+sword, war axe and mace in the same style. Twelve items in crimson, emerald and azure fire, animated flames,
+enchantments that never run out, crafted at any forge without perks. 2K/4K/8K.
 
 ---
 
 ## Description
 
-An original Skyrim reinterpretation of the **Skullflame Shield** from World of Warcraft, with three new one-handed
-weapons in the same style: a gilded frame with a crest gem, dark horns, an angry skull bursting out of living fire.
-Every item comes in three fires.
+An original reimagining of the **Skullflame Shield** from World of Warcraft, with three new one-handed weapons inspired
+by the same theme: a gilded frame with a crest gem, dark horns, an angry skull bursting out of living fire. Every model
+and texture was made from scratch; this is not a conversion of World of Warcraft files. Every item comes in three
+fires.
 
 **Items**
 - Skullflame Shield: heavy shield, armor 38, weight 14.
@@ -37,7 +38,9 @@ fire (Ruby: Crimson, Emerald: Emerald, Sapphire: Azure). Tempering: 1 Steel Ingo
 animated flames in the meshes, ember eyes, gems and runes, first-person shield models, inventory previews, collision
 for dropped items, ESL-flagged plugin with new records only (master: Skyrim.esm), optional UBE 2.0 patch.
 
-**Installation**: one main file (8K, 4K or 2K) with any mod manager; with UBE 2.0, also the UBE patch.
+**Installation**: one archive with an installer (Mod Organizer 2, Vortex): pick 2K, 4K or 8K textures; with UBE 2.0,
+also the UBE patch (offered when UBE is installed). Plugins: `[Tinesh] Skullflame Arsenal.esp` and, with UBE,
+`[Tinesh] Skullflame Arsenal UBE patch.esp` after it.
 **Requirements**: none. **Compatibility**: new records only. Vibrant Weapons (Enchantment Art Extender): the
 included Keyword Item Distributor file keeps its orange flames off these weapons, which bring their own fire.
 
