@@ -1,10 +1,13 @@
 # Tinesh's Skullflame Shield and Weapons for Skyrim SE/AE
 
-An original reimagining of the **Skullflame Shield** from World of Warcraft for Skyrim, with a sword, a war axe and a
-mace inspired by the same theme. Every model, texture and effect was made from scratch for this mod; it is not a
+An original reimagining of the **Skullflame Shield** from World of Warcraft Classic for Skyrim, with a sword, a war axe
+and a mace inspired by the same theme. Every model, texture and effect was made from scratch for this mod; it is not a
 conversion or an extraction of World of Warcraft files.
 
 ![The Skullflame Shield in Crimson, Emerald and Azure](docs/images/skullflame-shields.jpg)
+
+**[Download the latest release](https://github.com/71Kevin/skullflame-shield-and-weapons-se/releases/latest)** · Also on
+[Nexus Mods](https://www.nexusmods.com/skyrimspecialedition/mods/201983)
 
 ## Equipment
 

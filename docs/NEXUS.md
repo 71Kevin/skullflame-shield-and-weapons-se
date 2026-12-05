@@ -1,5 +1,7 @@
 # Nexus Mods page
 
+Published: [Nexus Mods 201983](https://www.nexusmods.com/skyrimspecialedition/mods/201983), version 1.0, 2026-12-05.
+
 Text for the Nexus Mods page, field by field. The description is BBCode (paste it in the editor's BBCode mode).
 
 ## Mod name

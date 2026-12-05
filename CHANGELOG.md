@@ -1,6 +1,9 @@
 # Changelog
 
-## 1.0
+## 1.0 — 2026-12-05
+
+First release, on [Nexus Mods](https://www.nexusmods.com/skyrimspecialedition/mods/201983) and GitHub: one archive
+with an installer (FOMOD) for 2K, 4K or 8K textures and the optional UBE 2.0 patch.
 
 - First version: the Skullflame Shield, Sword, War Axe and Mace in Crimson, Emerald and Azure (twelve items),
   forge recipes without perks, enchantments without charge, animated fire in the meshes, 8K/4K/2K textures, optional
